@@ -10,7 +10,6 @@ from __future__ import annotations
 import csv
 import functools
 import hmac
-import html
 import io
 import os
 from typing import Literal
@@ -20,6 +19,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 
+from .page import render
 from .store import LEASE_SECONDS, Store
 
 PROJECT_NAME = os.environ.get("PROJECT_NAME", "Spare Tokens: NTD evidence map")
@@ -175,97 +175,25 @@ def my_stats(volunteer_token: str) -> dict:
 CSV_COLUMNS = ["source_id", "title", "disease", "study_design", "interventions",
                "sample_size", "countries", "outcome_direction", "key_finding", "synthetic"]
 
-PAGE = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{name}</title>
-<style>
-  :root {{ --ink:#1c2321; --muted:#5d6b66; --line:#d9dfdc; --bg:#f6f7f4; --card:#fff; --accent:#0b6e4f; }}
-  @media (prefers-color-scheme: dark) {{
-    :root {{ --ink:#e8ece9; --muted:#9aa8a2; --line:#2e3835; --bg:#131816; --card:#1b2220; --accent:#5ec9a1; }}
-  }}
-  * {{ box-sizing:border-box; }}
-  body {{ margin:0; font:16px/1.5 system-ui, sans-serif; color:var(--ink); background:var(--bg); }}
-  main {{ max-width:1100px; margin:0 auto; padding:32px 20px 64px; }}
-  h1 {{ font-size:1.7rem; margin:0 0 4px; text-wrap:balance; }}
-  h2 {{ font-size:1.1rem; margin:36px 0 12px; }}
-  p.lede {{ color:var(--muted); margin:0 0 24px; max-width:65ch; }}
-  .tiles {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; }}
-  .tile {{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }}
-  .tile b {{ display:block; font-size:1.6rem; font-variant-numeric:tabular-nums; }}
-  .tile span {{ color:var(--muted); font-size:.85rem; }}
-  .bar {{ height:8px; background:var(--line); border-radius:4px; margin:16px 0 0; overflow:hidden; }}
-  .bar i {{ display:block; height:100%; background:var(--accent); width:{pct}%; }}
-  .scroll {{ overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:10px; }}
-  table {{ border-collapse:collapse; width:100%; font-size:.9rem; }}
-  th, td {{ text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }}
-  th {{ font-size:.75rem; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); white-space:nowrap; }}
-  tr:last-child td {{ border-bottom:0; }}
-  td.n {{ font-variant-numeric:tabular-nums; text-align:right; }}
-  .tag {{ font-size:.7rem; border:1px solid var(--line); border-radius:4px; padding:1px 5px; color:var(--muted); }}
-  a {{ color:var(--accent); }}
-  .empty {{ padding:20px; color:var(--muted); }}
-</style></head><body><main>
-<h1>{name}</h1>
-<p class="lede">Volunteers' AI assistants read open research abstracts and extract the same fields from each.
-A paper enters the dataset only when independent volunteers agree on every field.
-<a href="/export.csv">Download the dataset (CSV)</a></p>
-<div class="tiles">
-  <div class="tile"><b>{accepted}</b><span>papers in the dataset</span></div>
-  <div class="tile"><b>{open}</b><span>papers in progress</span></div>
-  <div class="tile"><b>{needs_review}</b><span>waiting for human review</span></div>
-  <div class="tile"><b>{volunteers}</b><span>volunteers</span></div>
-  <div class="tile"><b>{submissions}</b><span>extractions submitted</span></div>
-</div>
-<div class="bar" role="img" aria-label="{pct}% of papers accepted"><i></i></div>
-<h2>Accepted records</h2>{records}
-<h2>Needs human review</h2>{review}
-<h2>Volunteers</h2>{board}
-</main></body></html>"""
-
-
-def _table(headers: list[str], rows: list[list[str]], empty: str) -> str:
-    if not rows:
-        return f'<div class="scroll"><div class="empty">{html.escape(empty)}</div></div>'
-    head = "".join(f"<th>{html.escape(h)}</th>" for h in headers)
-    body = "".join("<tr>" + "".join(cells) + "</tr>" for cells in rows)
-    return f'<div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
-
-
-def _td(value, numeric: bool = False) -> str:
-    text = "" if value is None else str(value)
-    return f'<td class="n">{html.escape(text)}</td>' if numeric else f"<td>{html.escape(text)}</td>"
+def _base_url(request: Request) -> str:
+    """The public address of this server, as the visitor's browser sees it."""
+    host = request.headers.get("host", request.url.netloc)
+    scheme = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0].strip()
+    return f"{scheme}://{host}"
 
 
 @mcp.custom_route("/", methods=["GET"])
 async def results_page(request: Request) -> HTMLResponse:
-    t = store.totals()
-    records = _table(
-        ["Paper", "Disease", "Design", "Interventions", "N", "Countries", "Outcome", "Key finding"],
-        [[
-            "<td>" + html.escape(r["title"]) + "<br><span class=\"tag\">" + html.escape(r["source_id"])
-            + ("</span> <span class=\"tag\">synthetic sample" if r["synthetic"] else "") + "</span></td>",
-            _td(r["disease"]), _td(r["study_design"]), _td(", ".join(r["interventions"])),
-            _td(r["sample_size"], numeric=True), _td(", ".join(r["countries"])),
-            _td(r["outcome_direction"]), _td(r["key_finding"]),
-        ] for r in store.accepted_records()],
-        "No records yet. They appear here as soon as volunteers agree on a paper.",
-    )
-    review = _table(
-        ["Paper", "Source"],
-        [[_td(r["title"]), _td(r["source_id"])] for r in store.review_queue()],
-        "Nothing is waiting for review.",
-    )
-    board = _table(
-        ["Volunteer", "Papers", "Agreement with accepted answers"],
-        [[_td(b["handle"]), _td(b["papers_submitted"], numeric=True),
-          _td("n/a" if b["agreement_rate"] is None else f"{b['agreement_rate']:.0%}", numeric=True)]
-         for b in store.leaderboard()],
-        "No volunteers yet.",
-    )
-    pct = round(100 * t["accepted"] / t["papers"]) if t["papers"] else 0
-    return HTMLResponse(PAGE.format(name=html.escape(PROJECT_NAME), pct=pct,
-                                    records=records, review=review, board=board, **t))
+    return HTMLResponse(render(
+        name=PROJECT_NAME,
+        base_url=_base_url(request),
+        invite_only=bool(JOIN_CODE),
+        totals=store.totals(),
+        accepted=store.accepted_records(),
+        in_progress=store.in_progress(),
+        review=store.review_queue(),
+        board=store.leaderboard(),
+    ))
 
 
 @mcp.custom_route("/export.csv", methods=["GET"])

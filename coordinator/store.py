@@ -282,6 +282,15 @@ class Store:
         return out
 
     @locked
+    def in_progress(self, limit: int = 50) -> list[dict]:
+        """Open papers and how many extractions each has so far. For display only."""
+        return [dict(r) for r in self.db.execute(
+            """SELECT t.source_id, t.title, t.synthetic, COUNT(s.volunteer_id) AS submissions
+               FROM tasks t LEFT JOIN submissions s ON s.task_id = t.id
+               WHERE t.status = 'open' GROUP BY t.id
+               ORDER BY submissions DESC, t.id LIMIT ?""", (limit,))]
+
+    @locked
     def review_queue(self) -> list[dict]:
         return [dict(r) for r in self.db.execute(
             "SELECT source_id, title FROM tasks WHERE status = 'needs_review' ORDER BY id")]
