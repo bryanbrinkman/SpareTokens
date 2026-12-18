@@ -1,0 +1,287 @@
+{
+ "slug": "wash-diarrhoea-studies-since-2021",
+ "source_key": "prepared",
+ "source_ident": "wash-diarrhoea-studies-since-2021",
+ "title": "Screening newer studies of water, sanitation and handwashing against child diarrhoea",
+ "category": "clean_water",
+ "source_kind": "evidence_synthesis",
+ "source_url": "https://europepmc.org/article/MED/35780792",
+ "source_org": "Wolf and colleagues, The Lancet (2022), indexed by Europe PMC",
+ "source_objective": "The review's stated aim: “to provide up-to-date estimates on the burden of disease attributable to WASH and on the effects of different types of WASH interventions on childhood diarrhoea in low-income and middle-income countries”. It searched for studies “published between Jan 1, 2016, and May 25, 2021” and included “randomised and non-randomised controlled trials conducted at household or community level”.",
+ "challenge": "Diarrhoeal disease in children in low-income and middle-income countries, and which water, sanitation and handwashing measures reduce it. A 2022 systematic review in The Lancet pooled 124 studies; its search stopped on 25 May 2021.",
+ "question": "For each open-access study abstract published after 25 May 2021: does the abstract describe a controlled study of a drinking-water, sanitation or handwashing intervention that reports diarrhoea in children, and in which countries?",
+ "relevance": "Studies published after a review's search date are not in it. A first-pass table of which newer abstracts describe a controlled water, sanitation or handwashing study with a child diarrhoea result could shorten the screening step for anyone updating the evidence. Nobody has asked Spare Tokens for this table; whether reviewers would use it is not known.",
+ "relationship": "None. The review's authors and the authors of the screened studies have not been contacted, have not asked for this work and have not endorsed it. Spare Tokens only reads their openly licensed publications.",
+ "intended_users": "Not confirmed. Possible users are people updating systematic reviews of water, sanitation and hygiene evidence. No such person has been asked yet.",
+ "inputs": [
+  {
+   "name": "Title and abstract of each screened study (12 loaded)",
+   "url": "https://europepmc.org/RestfulWebService",
+   "access": "Open access, licence reported by Europe PMC as CC BY. Copied with attribution; each links to its source."
+  },
+  {
+   "name": "The 2022 review's abstract, which states its search dates and inclusion criteria",
+   "url": "https://europepmc.org/article/MED/35780792",
+   "access": "Licence reported by Europe PMC as CC BY. Quoted and linked, not copied in full."
+  },
+  {
+   "name": "The review's full inclusion criteria and list of included studies",
+   "url": "https://doi.org/10.1016/s0140-6736(22)00937-0",
+   "access": "Linked only. Not retrieved: Europe PMC's full-text service returned errors on 18 December 2026."
+  }
+ ],
+ "access_conditions": "Each of the 12 abstracts is from an article Europe PMC lists as open access under a CC BY licence, which permits copying with attribution. Each item names its authors, journal, DOI and licence and links to the article. Full texts are not copied. The licence was read from Europe PMC's record on 18 December 2026 and not checked against each publisher's page.",
+ "track": "read_and_check",
+ "capabilities": [
+  "read_documents",
+  "structured_output",
+  "quote_passages"
+ ],
+ "output_format": "One row per study: five screening answers, each with the sentence that supports it, exported as a table.",
+ "output_schema": [
+  {
+   "name": "controlled_comparison",
+   "type": "option",
+   "options": [
+    "yes",
+    "no",
+    "unclear"
+   ],
+   "required": true,
+   "needs_passage": true,
+   "passage_unless": [
+    "no",
+    "unclear"
+   ],
+   "label": "Compares an intervention group with a control or comparison group",
+   "help": "yes only if this abstract reports results that compare a group that received an intervention with a separate group that did not. no for a protocol, a baseline or risk-factor survey, a qualitative study, or a before-and-after study of a single group. unclear if an intervention effect is reported but no comparison group is described."
+  },
+  {
+   "name": "randomised",
+   "type": "option",
+   "options": [
+    "yes",
+    "no",
+    "unclear"
+   ],
+   "required": true,
+   "needs_passage": true,
+   "passage_unless": [
+    "no",
+    "unclear"
+   ],
+   "label": "Groups were allocated at random",
+   "help": "yes only if controlled_comparison is yes and the abstract says the compared groups were allocated at random. A survey or interview study carried out inside a randomised trial, which does not itself compare the allocated groups, is no; say so in screening_note."
+  },
+  {
+   "name": "intervention_type",
+   "type": "option",
+   "required": true,
+   "needs_passage": true,
+   "passage_unless": [
+    "none_of_these"
+   ],
+   "options": [
+    "drinking_water",
+    "sanitation",
+    "handwashing_or_hygiene",
+    "combined",
+    "none_of_these"
+   ],
+   "label": "What the intervention changed",
+   "help": "What the studied intervention delivered, as stated. drinking_water: treatment, supply or storage of drinking water. sanitation: toilets, latrines, sewerage or disposal of faeces. handwashing_or_hygiene: handwashing or personal hygiene promotion. combined: more than one of these, in one package or in separate arms. none_of_these: no intervention, or something else, including food storage or food hygiene alone and programmes whose content is not stated. Mention other components (for example nutrition) in screening_note."
+  },
+  {
+   "name": "child_diarrhoea_result",
+   "type": "option",
+   "options": [
+    "yes",
+    "no",
+    "unclear"
+   ],
+   "required": true,
+   "needs_passage": true,
+   "passage_unless": [
+    "no",
+    "unclear"
+   ],
+   "label": "Reports a diarrhoea result in children",
+   "help": "yes only if this abstract gives this study's own finding about diarrhoea in children, as a number or a direction. A result of an earlier trial repeated as background is no. A prevalence or risk-factor finding without an intervention counts as yes; controlled_comparison records that there was no comparison."
+  },
+  {
+   "name": "countries",
+   "type": "list",
+   "needs_passage": true,
+   "label": "Countries where the study took place",
+   "help": "The country or countries, taken from the title or abstract only. Use the short English name (Bangladesh for Bangladeshi, Yemen for Yemeni; write Democratic Republic of the Congo in full). Leave empty, with no passage, if only a region, a continent or a place within a country is named, or no place at all."
+  },
+  {
+   "name": "screening_note",
+   "type": "text",
+   "compare": false,
+   "label": "Anything a human screener should know",
+   "help": "Facts about the study a screener would want: for example a secondary analysis of an earlier trial, several separate arms, or a nutrition component. Use the separate notes for anything missing, conflicting or cut off in the document."
+  }
+ ],
+ "verification": [
+  "schema",
+  "supporting_passage",
+  "consistency",
+  "independent_review"
+ ],
+ "acceptance": {
+  "replicas": 2,
+  "quorum": 2,
+  "max_replicas": 4
+ },
+ "limitations": "Abstract-only screening is a first pass: a reviewer would still read the full text. The review's full inclusion criteria were not retrieved, so the fields follow the criteria stated in its abstract only. No reference answers checked by a person exist yet, so accuracy has not been measured. The 12 abstracts are the first 12 of 45 results of one recorded search and are not a complete set of newer studies. Only open-access CC BY articles were considered. An answer two assistants agree on can still be wrong.",
+ "workload_estimate": "12 abstracts, two answers each. In the local trial an assistant took a median of 9.1 seconds per abstract (longest 13.1 seconds).",
+ "workload_basis": "Measured in the local trial of 18 December 2026 (24 answers, two assistant sessions on one machine). Not an estimate for other assistants or longer documents.",
+ "proposal": {
+  "drafted_by": "prepared by hand from the sources listed, 18 December 2026",
+  "distinction": "The source is a completed systematic review with meta-analysis: it searched five databases, had two reviewers extract study data, assessed risk of bias and pooled relative risks. The Spare Tokens task is much smaller: reading 12 newer open-access abstracts and recording five screening answers each. It does not update the review, assess bias or estimate any effect.",
+  "answers": {
+   "work": {
+    "text": "Read one title and abstract and answer five fixed questions (controlled comparison, randomised, type of intervention, child diarrhoea result, countries), quoting the sentence that supports each.",
+    "sources": []
+   },
+   "motivation": {
+    "text": "The review states that it covered studies “published between Jan 1, 2016, and May 25, 2021”, so later studies are outside it. It also states that “no studies evaluated interventions that delivered access to safely managed WASH services”. No request for this screening has been documented; the motivation is the review's own stated cut-off.",
+    "sources": [
+     "https://europepmc.org/article/MED/35780792"
+    ]
+   },
+   "inputs": {
+    "text": "12 titles and abstracts of open-access articles (licence reported as CC BY) first published after 25 May 2021, taken as the first 12 results of this Europe PMC search on 18 December 2026: (ABSTRACT:diarrhoea OR ABSTRACT:diarrhea) AND (ABSTRACT:\"water treatment\" OR ABSTRACT:sanitation OR ABSTRACT:handwashing OR ABSTRACT:chlorination OR ABSTRACT:\"water filter\") AND (ABSTRACT:trial OR ABSTRACT:intervention) AND ABSTRACT:children AND OPEN_ACCESS:y AND LICENSE:\"cc by\" AND FIRST_PDATE:[2021-05-26 TO 2026-12-18] NOT PUB_TYPE:review",
+    "sources": [
+     "https://europepmc.org/RestfulWebService"
+    ]
+   },
+   "artifact": {
+    "text": "A table with one row per abstract: the five answers, the supporting sentences, how many assistants agreed, and a note for a human screener.",
+    "sources": []
+   },
+   "measurement": {
+    "text": "Completion: every abstract has at least two answers that passed the automatic checks. Quality: every answer follows the field list, every quoted sentence is found word for word in the abstract, and two independent answers agree on all five compared fields; disagreements are recorded. Accuracy against human screening cannot be measured until a person checks a sample.",
+    "sources": []
+   },
+   "divisible": {
+    "text": "Yes. Each abstract is read on its own.",
+    "sources": []
+   },
+   "resources": {
+    "text": "An assistant that can read a page of text, return fixed fields and quote passages. No code, internet access or special hardware.",
+    "sources": []
+   },
+   "unknowns": {
+    "text": "Whether anyone updating this evidence would use the table. The review's full inclusion criteria. How well the answers match a trained human screener. Whether newer abstracts outside open-access CC BY journals differ.",
+    "sources": []
+   }
+  }
+ },
+ "flags": [],
+ "status": "ready_for_trial",
+ "public": true,
+ "practice": false,
+ "source_checked_at": 1797552000,
+ "source_check_ok": true,
+ "history_note": "Prepared by hand from Europe PMC records retrieved on 18 December 2026.",
+ "history": [
+  {
+   "actor": "developer",
+   "action": "local trial",
+   "note": "Bounded trial on a developer machine, outside this database: 12 items, limit 30 answers, 180 minutes. 24 answers from two AI assistant sessions; 24 passed checks; 9 of 12 items agreed; 4 field disagreements; no reference answers. Details in docs/trials/wash-diarrhoea-studies-since-2021.md."
+  },
+  {
+   "actor": "developer",
+   "action": "edited",
+   "note": "After the trial: repaired two abstracts that had lost text, and rewrote the help for all six fields where the sessions differed or reported ambiguity. Left at ready for trial because the rewritten version is untried."
+  }
+ ],
+ "items": [
+  {
+   "ident": "PMC13430655",
+   "title": "Seasonally Varying Effects of Improved Water, Sanitation, and Handwashing Interventions on Giardia Infection in Bangladesh.",
+   "text": "Title: Seasonally Varying Effects of Improved Water, Sanitation, and Handwashing Interventions on Giardia Infection in Bangladesh.\n\nAbstract: Background: Giardia is the most common enteric parasite among children in low-resource settings, causing diarrhea and leading to prolonged infection or asymptomatic carriage. We assessed whether the effect of water, sanitation, and handwashing (WSH) interventions on Giardia infection among rural Bangladeshi children varies with seasonal conditions. Methods: We conducted a secondary analysis of the WASH Benefits Bangladesh cluster-randomized trial, with 450 clusters assigned to 4 arms in a 2 × 2 factorial design (WSH: WSH, WSH + Nutrition; no WSH: Control, Nutrition). Giardia infection was measured by multiplex real-time polymerase chain reaction in stool samples after 2 years of intervention. Effects were estimated by marginal treatment and assessed for heterogeneity by season when Giardia was measured. We also assessed heterogeneity by cumulative exposure to dry and monsoon seasons from birth to measurement age to estimate cumulative seasonal exposure history. Results: Giardia prevalence, measured among 2773 children (median age: 30 months, range: 22-38 months), was higher in the dry seasons (32%) than in the monsoon (21%). Improved WSH was associated with a consistent 20% relative reduction and a modest absolute reduction that was slightly greater during the dry season (-6.1%; 95% confidence interval: -10.1 to -2.1), although interaction test did not show strong evidence of effect modification by season. Prevalence remained lower in the WSH group across increasing dry season exposure, with the largest differences among children with more than 17 months of dry-season exposure. Conclusions: We demonstrate how WSH provides resilience to seasonal variation in infection risk and mitigates climate-driven, seasonally varying Giardia transmission.",
+   "source_url": "https://europepmc.org/article/MED/42549080",
+   "locator": "Title and abstract. Ante-Testard PA, Rerolle F, Rahman M, Haque R, Das S, Parvez SM, Ercumen A, Lin A, Luby SP, Benmarhnia T, Arnold BF. Open forum infectious diseases, 2026. doi:10.1093/ofid/ofag430. Licence reported by Europe PMC: CC BY. Markup removed and a colon added after section headings; otherwise unchanged."
+  },
+  {
+   "ident": "PMC12707674",
+   "title": "Effects of early water, sanitation, handwashing, and nutrition interventions on child development at school age: a follow-on study of a cluster-randomized trial in rural Bangladesh.",
+   "text": "Title: Effects of early water, sanitation, handwashing, and nutrition interventions on child development at school age: a follow-on study of a cluster-randomized trial in rural Bangladesh.\n\nAbstract: Background: A previous cluster-randomized controlled trial in Bangladesh found that individual or combined water, handwashing, sanitation, and nutrition interventions during pregnancy and after birth improved developmental outcomes of children at 1 and 2 years of age. In this study, we aimed to determine if these intervention effects were sustained for children at school age. Methods and findings: Clusters of pregnant women were enrolled between May 31, 2012 and July 7, 2013 and block-randomized into chlorinated drinking water (W); improved sanitation (S); handwashing with soap (H); combined WSH; nutrition counseling and provision of lipid-based supplements (N); combined WSH + N, or a double-sized passive control arm (C) with no intervention visits (N = 5,551). The primary outcomes of the main trial after the 2-year intervention were 7-day diarrhea prevalence and length-for-age z-score, measured in 4,584 children of enrolled pregnant women. We conducted a post hoc, follow-up of all initially enrolled mothers and their children 5 years after intervention completion, when children were 7 years old. Primary outcomes were child cognition assessed using the Wechsler Pre and Primary Scale of Intelligence (WPPSI-IV), along with assessments of fine motor abilities, behavior, school achievement, and executive function; secondary outcomes were maternal mental health and stimulation in the home environment. We conducted intention-to-treat analyses using generalized linear models to calculate unadjusted and adjusted comparisons between each arm and the control group, accounting for block-level clustering. Between September 2019 and February 2021, we re-enrolled 4,175 households from all 720 original clusters, with the full set of child development assessments conducted on 3,833 children across 718 clusters. Children in the WSH + N, N, and S arms had improved cognitive scores on one or more domains compared to the control arm, with adjusted effect sizes between 0.10 (95%CI: 0.00, 0.20) and 0.15 (0.03, 0.27). Children in the W, H, N, WSH, and WSH + N arms demonstrated improved prosocial behaviors (adjusted effect sizes between 0.20 (0.07, 0.33) and 0.31 (0.16, 0.46)) and reduced difficult behaviors (adjusted effect sizes between -0.15 (-0.28, -0.01) and -0.31 (-0.45, -0.17)). No intervention effects were observed for fine motor, executive functioning, or school achievement outcomes. Maternal depressive symptoms were improved in the WSH + N, H, and N arms (adjusted effect sizes between -0.14 (-0.24, -0.03) and -0.21 (-0.31, -0.11)), and the stimulating home environment was improved in all intervention arms (adjusted effect sizes between 0.17 (0.01, 0.33) and 0.40 (0.25, 0.56)). Children whose families had higher wealth at baseline and those who were male tended to have larger effect sizes on the FSIQ. Data collection for this study was interrupted by a 6-month pause at the start of the COVID-19 pandemic. The main limitation of this study is loss to follow-up. Conclusions: At 7 years of age, we found small, sustained benefits of early water, sanitation, handwashing, and nutrition interventions on child cognitive and socioemotional outcomes, the stimulating home environment, and maternal mental health. Future work to determine the mechanisms underlying these intervention effects will further inform the design of early interventions to improve child health and development. Trial registration: Follow-up trial: ClinicalTrials.gov, NCT04443855. Original WASH-Benefits Bangladesh (WASH-B): ClinicalTrials.gov, NCT01590095.",
+   "source_url": "https://europepmc.org/article/MED/41401135",
+   "locator": "Title and abstract. Tofail F, Pitchik HO, Islam M, Khan R, Shoab AK, Akter F, Aktar S, Huda TMN, Rahman M, Winch PJ, Luby SP, Fernald LCH. PLoS medicine, 2025. doi:10.1371/journal.pmed.1004793. Licence reported by Europe PMC: CC BY. Markup removed and a colon added after section headings; otherwise unchanged."
+  },
+  {
+   "ident": "PMC13132129",
+   "title": "Effectiveness of Hand Washing Education on Knowledge, Attitude and Practice among Orang Asli Kids in Gua Musang, Kelantan.",
+   "text": "Title: Effectiveness of Hand Washing Education on Knowledge, Attitude and Practice among Orang Asli Kids in Gua Musang, Kelantan.\n\nAbstract: Background: Handwashing is a crucial preventive measure against illnesses such as diarrhoea and respiratory infections, particularly in rural communities with limited access to clean water and sanitation. Orang Asli kids often experience high rates of preventable diseases due to poor handwashing practices. This study aimed to determine the knowledge, attitudes, and practices (KAP) of handwashing among Orang Asli kids in Gua Musang, Kelantan, and to assess the impact of a targeted handwashing education intervention. Methods: An interventional study was conducted among 61 Orang Asli students from Sekolah Kebangsaan Pasir Linggi, Gua Musang, Kelantan. The intervention consisted of a structured handwashing education programme, and KAP scores were measured before and after the intervention. A paired sample t-test was used to analyse the impact of the intervention on the participants' KAP scores. Results: The post-intervention scores for all KAP related questions were significantly higher than the pre-intervention scores (P < 0.05). Following the educational programme, there was a significant improvement in handwashing with soap, which had been poorly practised before the intervention. Year 1 students had lower baseline knowledge and attitude scores compared to older students, highlighting the need for greater focus on younger children in future programmes. Conclusion: The handwashing education programme effectively improved the KAP of handwashing among Orang Asli kids. However, the lower baseline KAP scores among younger students suggested that future interventions should focus more on early education to foster better hygiene practices and prevent the spread of infectious diseases in this vulnerable community.",
+   "source_url": "https://europepmc.org/article/MED/42077254",
+   "locator": "Title and abstract. Khong LH, Ghazali AK, Nik Mohd Noor NZ, Razian NRA, Muhamad Alojid AA, Wan Alias WAS, Ismail F, Mustafa NR, Abdullah CSN The Malaysian journal of medical sciences : MJMS, 2025. doi:10.21315/mjms-01-2025-059. Licence reported by Europe PMC: CC BY. Markup removed and a colon added after section headings; otherwise unchanged."
+  },
+  {
+   "ident": "PMC13795692",
+   "title": "Prevalence of diarrhea and its determinants among children under five years of age in rural Kebeles of East Gurage Zone, central Ethiopia: A cross-sectional study.",
+   "text": "Title: Prevalence of diarrhea and its determinants among children under five years of age in rural Kebeles of East Gurage Zone, central Ethiopia: A cross-sectional study.\n\nAbstract: Introduction: Diarrheal disease remains a major cause of death among children under five, particularly in resource-limited settings. Despite the availability of effective water, sanitation, and hygiene (WASH) interventions, the burden of diarrhea remains high in Ethiopia. This study aims to assess the prevalence of diarrhea and its associated factors among under-five children in East Gurage Zone, central Ethiopia. Methodology: This baseline survey was part of a four-arm cluster randomized trial (cRCT). Using the Hayes and Bennett formula, we set the sample size at 840 participants (210 per arm) with 95% confidence and 80% power. Data were cleaned in Epi Data 3.1 and analyzed in SPSS 25. Reliability testing showed weak internal consistency, with Cronbach's alpha of 0.36 for knowledge, 0.46 for practice, and 0.40 for wealth, reflecting few items and distinct domains. Childhood diarrhea associated factors were examined using bivariate and multivariate Generalized Estimating Equations (GEE) models, accounting for clustering, with significance set at p < 0.05 and 95% CI. Results: Diarrhea prevalence was high in the study area (25.7%) (95% CI: 22.8-28.7). Maternal age 24-34 (AOR = 0.38, 95% CI: 0.27-0.53), hand washing at critical times (AOR = 0.20, 95% CI: 0.07-0.58), both soap and water use (AOR = 0.09, 95% CI: 0.03-0.33), using tightly covered (AOR = 0.17, 95% CI: 0.03-0.91) and clean water containers (AOR = 0.47, 95% CI: 0.26-0.84), measles vaccination (AOR = 0.07, 95% CI: 0.04-0.13), fetching water <30 minutes round-trip (AOR = 0.26, 95% CI: 0.12-0.57), and latrine availability (AOR = 0.28, 95% CI: 0.19-0.43) were significantly associated with lower odds of under-five diarrhea. Conclusion: Diarrhea affected one in four children (25.7%; 95% CI: 22.8-28.7), indicating a substantial burden in the study area, particularly in rural communities. Strengthening WASH interventions and fostering coordinated efforts among government, local authorities, and development partners is essential to reduce this burden. Trial registration: ClinicalTrials.gov NCT07158632.",
+   "source_url": "https://europepmc.org/article/MED/43077465",
+   "locator": "Title and abstract. Tesfaye M, Mereta ST, Dadi D. PloS one, 2026. doi:10.1371/journal.pone.0363559. Licence reported by Europe PMC: CC BY. Markup removed and a colon added after section headings; otherwise unchanged."
+  },
+  {
+   "ident": "PMC13257995",
+   "title": "Evaluating the impact of a low-cost food storage intervention on complementary food contamination and diarrheal disease in low-income urban households: A randomized controlled trial in Dhaka, Bangladesh.",
+   "text": "Title: Evaluating the impact of a low-cost food storage intervention on complementary food contamination and diarrheal disease in low-income urban households: A randomized controlled trial in Dhaka, Bangladesh.\n\nAbstract: Diarrheal diseases remain a leading cause of under-five mortality globally, yet large-scale water, sanitation, and hygiene (WASH) interventions have shown limited effects on childhood diarrhea and growth, partly because foodborne transmission has been overlooked. In low-income urban settings, complementary foods for young children are often stored for several hours under unsafe conditions, increasing the risk of fecal contamination. This randomized controlled trial evaluated whether a low-cost wire-mesh food cabinet (\"meatsafe\"), paired with one-time behavior-change communication (BCC), could reduce microbial contamination and diarrhea among children aged 6-24 months in the Korail informal settlement of Dhaka, Bangladesh. A total of 290 households were randomly assigned 1:1 to receive a meatsafe plus food-hygiene handouts or no intervention. Over five biweekly post-intervention visits, we collected stored complementary food samples (≥4 h) for Escherichia coli testing and recorded 7-day caregiver-reported diarrhea. The primary outcome was the prevalence of high-level contamination (≥100 CFU E. coli/g). Prevalence ratios (PRs) were estimated using population-averaged modified Poisson regression adjusted for storage conditions. Across 1,545 food samples, contamination declined in both arms-from 49.6% to 25.2% in controls and 39.0% to 18.6% in the intervention arm-but the intervention had no effect on high-level contamination (adjusted PR = 0.83; 95% CI: 0.55-1.26) or caregiver-reported diarrhea (PR = 0.56; 95% CI: 0.24-1.31). Storing food for more than eight hours remained strongly associated with contamination (aPR = 1.49; 95% CI: 1.20-1.86). Although meatsafe adoption was high (88% at first visit, 99% at last), recall of general hygiene messages was limited. Providing a meatsafe with minimal BCC did not reduce food contamination or child diarrhea, despite excellent uptake. The findings underscore the limits of simple, passive technologies in resource-constrained settings and suggest that future strategies should integrate affordable storage innovations with more intensive and sustained hygiene promotion. Trial registration: ClinicalTrials.gov, NCT07332078. Registered 12 January 2026 (retrospectively registered); https://clinicaltrials.gov/study/NCT07332078.",
+   "source_url": "https://europepmc.org/article/MED/42275407",
+   "locator": "Title and abstract. Rahman MJ, Nurunnahar S, Akhter N, Rahman M, Amin MB, Haque R, Winch PJ, Kwong LH. PLOS global public health, 2026. doi:10.1371/journal.pgph.0005883. Licence reported by Europe PMC: CC BY. Markup removed and a colon added after section headings; otherwise unchanged."
+  },
+  {
+   "ident": "PMC13388799",
+   "title": "Changes in household hygiene behaviors and multiple childhood health outcomes following health-behavioral education and health-care facility support: a pre-post intervention study.",
+   "text": "Title: Changes in household hygiene behaviors and multiple childhood health outcomes following health-behavioral education and health-care facility support: a pre-post intervention study.\n\nAbstract: Background: In crisis and displacement settings, disruptions in safe water, sanitation, health service access, and caregiver knowledge often increase children's risk of acute watery diarrhea, malnutrition, and missed preventive care. This study assessed the impact of six months of integrated health-promotion activities at the household level and support for health facilities on changes in household behaviors and child health indicators in crisis contexts. Methods: A pre- and post-intervention study was conducted among 895 households of internally displaced persons (IDPs) and host communities in four Yemeni governorates. The intervention included health-promotion activities at the household level and support for health facilities in the catchment areas of IDPs, including medical supplies, incentives for health workers, and outreach activities for remote areas. The effect size of the intervention was estimated using Generalized Estimating Equations (GEE). Results: Significant improvements were observed in household chlorine use for drinking water treatment (adjusted prevalence ratio (APR) = 1.69; 95% CI: 1.25-2.28), cooking area cleanliness (APR = 1.09; 95% CI: 1.01-1.18), and the proportion of toilets free from visible fecal matter (APR = 1.10; 95% CI: 1.02-1.19). In addition, reductions in acute watery diarrhea (APR = 0.76; 95% CI: 0.60-0.97) and improvements in dietary diversity (APR = 1.83; 95% CI: 1.30-2.58) and vaccination coverage (APR = 1.16; 95% CI: 1.07-1.26) were observed among children. However, no significant improvements were found in the proper disposal of child feces or in the prevalence of acute malnutrition among children. Conclusion: The improvement in certain behavioral factors and child health indicators emphasizes the effectiveness of the integrated community health promotion and health facilities-based interventions. However, the increase in the prevalence of acute malnutrition following the intervention than before highlights the need for continued efforts, combining food security or livelihood initiatives with such projects to address vulnerabilities, particularly among IDPs and host communities.",
+   "source_url": "https://europepmc.org/article/MED/42487812",
+   "locator": "Title and abstract. Al-Taj MA, Al-Taj AA. Frontiers in public health, 2026. doi:10.3389/fpubh.2026.1862959. Licence reported by Europe PMC: CC BY. Markup removed and a colon added after section headings; otherwise unchanged."
+  },
+  {
+   "ident": "PMC12193686",
+   "title": "Monitoring the Effectiveness of a Preschool Hand Hygiene Intervention Using Flow Cytometry to Determine the Reduction in the Microbiological Counts.",
+   "text": "Title: Monitoring the Effectiveness of a Preschool Hand Hygiene Intervention Using Flow Cytometry to Determine the Reduction in the Microbiological Counts.\n\nAbstract: Hand hygiene (HH)-related illnesses, such as diarrhea, are one of the leading causes of death in children under five, whereas handwashing with soap can reduce infection rates in this age group. This study monitored whether a simple intervention in the form of a handwashing exercise could reduce the pathogens on preschool children's hands, potentially reducing HH-related diseases. Hand bag-wash samples were collected from preschool children (N = 160) participating in an intervention study. The samples were collected pre- and post-intervention from the intervention group (IG) and control group (CG). The samples were analyzed using flow cytometry, where the microbiological counts and turbidity were compared between the left and right hands, genders, and pre- and post-intervention groups. The results indicated no significant difference in the microbiological counts of the left and right hands or between the genders of participants, with a significant reduction in intact live cells on the IG children's hands post-intervention (p = 0.000). There was a significant positive correlation (p = 0.000) between the turbidity pre- and post-handwashing, with a decreased mean in terms of the turbidity recorded for both groups. Handwashing either with or without soap reduced the microbiological counts on preschoolers' hands. Reinforcing handwashing at critical times and promoting correct handwashing procedures can assist in reducing hand-hygiene-related diseases in preschool children.",
+   "source_url": "https://europepmc.org/article/MED/40566274",
+   "locator": "Title and abstract. Lange S, Barnard TG, Naicker N, Singh A. International journal of environmental research and public health, 2025. doi:10.3390/ijerph22060846. Licence reported by Europe PMC: CC BY. Markup removed and a colon added after section headings; otherwise unchanged."
+  },
+  {
+   "ident": "PMC13278959",
+   "title": "A sustainable house design to improve child health in rural Africa: a cluster-randomized controlled trial.",
+   "text": "Title: A sustainable house design to improve child health in rural Africa: a cluster-randomized controlled trial.\n\nAbstract: Malaria, diarrhea and acute respiratory infections (ARIs) are the major causes of mortality in young children in sub-Saharan Africa. Here we provide support for the hypothesis that children can be protected from these diseases by improvements in house design. We designed a novel double-story house, called a Star Home, to provide an insect-proof, cleaner, cooler and smoke-free environment, with a reliable supply of water and sanitation. We conducted a cluster-randomized controlled trial where households with children under 13 years of age were randomly allocated (1:4.7) to living in 110 Star Homes or in 513 traditional mud and thatched-roofed houses. The primary outcome of childhood malaria incidence was met: after 3 years, children living in Star Homes had 44% less malaria (incidence rate ratio (IRR): 0.56 (95% confidence interval (CI): 0.43-0.72), P < 0.0001) compared to children living in traditional homes. Children in Star Homes had 30% less diarrhea (IRR: 0.70 (95% CI: 0.53-0.91), P = 0.0070) and 18% less ARIs (IRR: 0.82 (95% CI: 0.73-0.93), P = 0.0010) than children living in traditional homes. Children under 5 years of age living in Star Homes were also taller for their age than those living in traditional homes. Our house design is intended to inspire those working in the building sector and with local communities to develop innovative designs for healthier homes. Major improvements in rural house design have the potential to make a substantial public health impact across hot, humid regions of Africa. ClinicalTrials.gov: NCT04529434 .",
+   "source_url": "https://europepmc.org/article/MED/42014505",
+   "locator": "Title and abstract. Mshamu S, Mukaka M, Sanga C, Kambanga S, Rutaihwa AD, Bøjstrup TC, Meta J, Mmbando A, Pell C, Adhikari B, Olotu AI, Kapo Nature medicine, 2026. doi:10.1038/s41591-026-04367-w. Licence reported by Europe PMC: CC BY. Markup removed and a colon added after section headings; otherwise unchanged."
+  },
+  {
+   "ident": "PMC13540818",
+   "title": "User experiences with food storage in a meatsafe (mesh-covered food storage cabinet) in an informal settlement in Dhaka, Bangladesh.",
+   "text": "Title: User experiences with food storage in a meatsafe (mesh-covered food storage cabinet) in an informal settlement in Dhaka, Bangladesh.\n\nAbstract: Background: Food hygiene is a critical but underemphasized link in fecal-oral disease transmission in dense informal settlements. A mesh-walled meatsafe, designed to exclude insects, animals, and young children while allowing ventilation, was distributed in a randomized controlled trial in Korail, Dhaka. Despite near-universal use (87.7-99.2% of intervention households storing cooked food across five spot-check rounds), the trial detected no reductions in food contamination or child diarrhoea. This qualitative substudy investigated what technological, psychosocial, and contextual factors limited the meatsafe's protective potential despite high observed use. Methods: Guided by the Integrated Behavioral Model for Water, Sanitation, and Hygiene (IBM-WASH), we conducted 16 in-depth interviews with primary caregivers, purposively sampled to capture variation in meatsafe condition, maintenance, and food contamination profiles, and triangulated findings against spot-check records. Transcripts were thematically coded across IBM-WASH domains. Results: Barriers preventing correct device use (fidelity barriers) included a steam-spoilage belief leading caregivers to cool food uncovered before meatsafe placement, rexine liner warping reinforcing cooling delays, and cumulative hardware friction from frame instability, latch weakness, and size constraints. Barriers that operated outside the scope of the intervention (beyond-fidelity barriers) included energy scarcity enforcing batch cooking with extended storage, monsoon flooding contaminating cooking spaces, seasonal displacement disrupting routines, and contested childcare authority limiting maternal protective behavior. The uncovered cooling period was invisible to spot-check monitoring yet represented the highest-risk contamination window. Conclusions: Near-universal meatsafe use without contamination reductions is explained by a behavioral gap invisible to spot-check monitoring: households stored food only after an uncovered cooling period. The meatsafe addressed only one F-diagram pathway; other fecal-oral routes remained uncontrolled. Sustainable reduction of foodborne enteric disease requires co-designed hardware addressing the full causal pathway, behavior change communication directly confronting the steam-spoilage belief, and concurrent structural investment in energy access, drainage, and pest control.",
+   "source_url": "https://europepmc.org/article/MED/42249463",
+   "locator": "Title and abstract. Rahman MJ, Nurunnahar S, Rahman M, Kwong LH, Winch PJ. Tropical medicine and health, 2026. doi:10.1186/s41182-026-00983-x. Licence reported by Europe PMC: CC BY. Markup removed and a colon added after section headings; otherwise unchanged."
+  },
+  {
+   "ident": "PMC11053067",
+   "title": "A cluster-randomized trial of water, sanitation, handwashing and nutritional interventions on stress and epigenetic programming.",
+   "text": "Title: A cluster-randomized trial of water, sanitation, handwashing and nutritional interventions on stress and epigenetic programming.\n\nAbstract: A regulated stress response is essential for healthy child growth and development trajectories. We conducted a cluster-randomized trial in rural Bangladesh (funded by the Bill & Melinda Gates Foundation, ClinicalTrials.gov NCT01590095) to assess the effects of an integrated nutritional, water, sanitation, and handwashing intervention on child health. We previously reported on the primary outcomes of the trial, linear growth and caregiver-reported diarrhea. Here, we assessed additional prespecified outcomes: physiological stress response, oxidative stress, and DNA methylation (N = 759, ages 1-2 years). Eight neighboring pregnant women were grouped into a study cluster. Eight geographically adjacent clusters were block-randomized into the control or the combined nutrition, water, sanitation, and handwashing (N + WSH) intervention group (receiving nutritional counseling and lipid-based nutrient supplements, chlorinated drinking water, upgraded sanitation, and handwashing with soap). Participants and data collectors were not masked, but analyses were masked. There were 358 children (68 clusters) in the control group and 401 children (63 clusters) in the intervention group. We measured four F2-isoprostanes isomers (iPF(2α)-III; 2,3-dinor-iPF(2α)-III; iPF(2α)-VI; 8,12-iso-iPF(2α)-VI), salivary alpha-amylase and cortisol, and methylation of the glucocorticoid receptor (NR3C1) exon 1F promoter including the NGFI-A binding site. Compared with control, the N + WSH group had lower concentrations of F2-isoprostanes isomers (differences ranging from -0.16 to -0.19 log ng/mg of creatinine, P < 0.01), elevated post-stressor cortisol (0.24 log µg/dl; P < 0.01), higher cortisol residualized gain scores (0.06 µg/dl; P = 0.023), and decreased methylation of the NGFI-A binding site (-0.04; P = 0.037). The N + WSH intervention enhanced adaptive responses of the physiological stress system in early childhood.",
+   "source_url": "https://europepmc.org/article/MED/38670986",
+   "locator": "Title and abstract. Lin A, Mertens AN, Rahman MZ, Tan ST, Il'yasova D, Spasojevic I, Ali S, Stewart CP, Fernald LCH, Kim L, Yan L, Meyer A,  Nature communications, 2024. doi:10.1038/s41467-024-47896-z. Licence reported by Europe PMC: CC BY. Markup removed and a colon added after section headings; otherwise unchanged."
+  },
+  {
+   "ident": "PMC11884671",
+   "title": "Effects of a community-driven water, sanitation, and hygiene intervention on diarrhea, child growth, and local institutions: A cluster-randomized controlled trial in rural Democratic Republic of Congo.",
+   "text": "Title: Effects of a community-driven water, sanitation, and hygiene intervention on diarrhea, child growth, and local institutions: A cluster-randomized controlled trial in rural Democratic Republic of Congo.\n\nAbstract: Background: Diarrhea and growth faltering in early childhood reduce survival and impair neurodevelopment. We assessed whether a national program combining (i) funds for latrine and water upgrades; (ii) institutional strengthening; and (iii) behavior change campaigns reduced diarrhea and stunting, and strengthened local institutions. Methods and findings: We collaborated with program implementers to conduct a cluster-randomized controlled trial in four provinces of the Democratic Republic of Congo (DRC). Three hundred thirty-two rural villages were grouped into 121 clusters to minimize geographic spillovers. Between 15 March and 30 June 2018, we randomly assigned, after stratifying by province and cluster size, 50 intervention and 71 control clusters. Masking of participants and interviewers was not possible. Primary outcomes were length-for-age Z-score among children under 5 years of age, caregiver-reported diarrhea in last 7 days among children under 5 years of age, and an index of community WASH institutions. The primary analysis was on an intention-to-treat basis, using a binary variable indicating whether the participant was in an intervention or control cluster. Three thousand two hundred eighty-three households were interviewed between November 2022 and April 2023, median 3.6 years post-intervention. The intervention had no effect on diarrhea (adjusted mean difference -0.01 [95% -0.05 to 0.03]). Diarrhea prevalence was high overall, at 38% in the treatment group and 42% in the control group. The intervention had no effect on length-for-age Z-scores in children (adjusted mean difference -0.01 [95% CI -0.15 to 0.12]). In the control group, the mean length-for-age Z-score was -2.18 (1.60 SD). Villages in the intervention group had a 0.40 higher score on the WASH institutions index (95% CI 0.16-0.65). The percentage of villages in the intervention group with an active water, sanitation, and hygiene (or just water) committee was 21 pp higher than the control group. Households in the intervention group were 24 pp (95% CI 12-36) more likely to report using an improved water source, 18 pp (95% CI 10-25) more likely to report using an improved sanitation facility, and reported more positive perceptions of water governance (adjusted difference 0.19 SD [95% CI 0.04-0.34]). The trial had several limitations, including incomplete (86%) adherence in the implementation group, the absence of baseline measures, and the reliance on self-reported outcomes for some measures. Conclusions: The DRC's national rural WASH program increased access to improved water and sanitation infrastructure, and created new WASH institutions, all of which persisted for at least 3.6 years. However, these effects were not sufficient to reduce diarrhea or growth faltering. Trial registration: The Pan African Clinical Trials Registry PACTR202102616421588 (https://pactr.samrc.ac.za/TrialDisplay.aspx?TrialID=14670). The American Economics Association RCT registry AEARCTR-0004648 (https://www.socialscienceregistry.org/trials/4648).",
+   "source_url": "https://europepmc.org/article/MED/40048454",
+   "locator": "Title and abstract. Quattrochi JP, Croke K, Dohou C, Ghib LS, Lokaya Y, Coville A, Mvukiyehe E. PLoS medicine, 2025. doi:10.1371/journal.pmed.1004524. Licence reported by Europe PMC: CC BY. Markup removed and a colon added after section headings; otherwise unchanged."
+  },
+  {
+   "ident": "PMC10879131",
+   "title": "WASH interventions and child diarrhea at the interface of climate and socioeconomic position in Bangladesh.",
+   "text": "Title: WASH interventions and child diarrhea at the interface of climate and socioeconomic position in Bangladesh.\n\nAbstract: Many diarrhea-causing pathogens are climate-sensitive, and populations with the lowest socioeconomic position (SEP) are often most vulnerable to climate-related transmission. Household Water, Sanitation, and Handwashing (WASH) interventions constitute one potential effective strategy to reduce child diarrhea, especially among low-income households. Capitalizing on a cluster randomized trial population (360 clusters, 4941 children with 8440 measurements) in rural Bangladesh, one of the world's most climate-sensitive regions, we show that improved WASH substantially reduces diarrhea risk with largest benefits among children with lowest SEP and during the monsoon season. We extrapolated trial results to rural Bangladesh regions using high-resolution geospatial layers to identify areas most likely to benefit. Scaling up a similar intervention could prevent an estimated 734 (95% CI 385, 1085) cases per 1000 children per month during the seasonal monsoon, with marked regional heterogeneities. Here, we show how to extend large-scale trials to inform WASH strategies among climate-sensitive and low-income populations.",
+   "source_url": "https://europepmc.org/article/MED/38378704",
+   "locator": "Title and abstract. Ante-Testard PA, Rerolle F, Nguyen AT, Ashraf S, Parvez SM, Naser AM, Benmarhnia T, Rahman M, Luby SP, Benjamin-Chung J, Nature communications, 2024. doi:10.1038/s41467-024-45624-1. Licence reported by Europe PMC: CC BY. Markup removed and a colon added after section headings; otherwise unchanged."
+  }
+ ]
+}

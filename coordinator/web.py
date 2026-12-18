@@ -88,7 +88,7 @@ def _int(value: str | None, default: int) -> int:
         return default
 
 
-def register(mcp, store: Store, site: Site) -> None:
+def register(mcp, store: Store, site: Site, registry=None, admin_token: str = "") -> None:
     version = _static_version()
 
     def pilot_state() -> str:
@@ -284,19 +284,37 @@ def register(mcp, store: Store, site: Site) -> None:
     @mcp.custom_route("/robots.txt", methods=["GET"])
     async def robots(request: Request) -> Response:
         base = _base_url(request, site)
-        return Response(f"User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: {base}/sitemap.xml\n",
+        return Response(f"User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nSitemap: {base}/sitemap.xml\n",
                         media_type="text/plain")
 
     @mcp.custom_route("/sitemap.xml", methods=["GET"])
     async def sitemap(request: Request) -> Response:
         base = escape(_base_url(request, site))
         urls = "".join(f"<url><loc>{base}{p}</loc></url>" for p in (
-            "/", "/join", "/explore", "/projects", "/community", "/transparency", "/methodology"))
+            "/", "/join", "/explore", "/missions", "/projects", "/community", "/transparency", "/methodology"))
         return Response('<?xml version="1.0" encoding="UTF-8"?>'
                         f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>',
                         media_type="application/xml")
 
     # Registered last, and after the MCP endpoint, so it only sees addresses nothing else claims.
+    # --- research missions and their administration ---------------------------
+    if registry is not None:
+        from . import admin, missions_web
+
+        def simple_page(request: Request, title: str, body: str | None, status: int = 200, *, path: str = "",
+                        description: str = "", private: bool = False) -> Response:
+            if body is None:
+                return not_found(request)
+            response = page(request, title=title, description=description or title, body=body, path=path, status=status)
+            if private:      # administrator pages are never cached or indexed
+                response.headers["Cache-Control"] = "no-store"
+                response.headers["X-Robots-Tag"] = "noindex, nofollow"
+            return response
+
+        missions_web.register(mcp, registry, site, simple_page, store.totals)
+        admin.register(mcp, registry, admin_token,
+                       lambda request, title, body, status=200: simple_page(request, title, body, status, private=True))
+
     @mcp.custom_route("/{rest:path}", methods=["GET"])
     async def anything_else(request: Request) -> Response:
         if request.url.path.startswith("/api/"):

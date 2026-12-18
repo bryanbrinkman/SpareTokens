@@ -7,5 +7,6 @@ COPY scripts scripts
 COPY data data
 ENV HOST=0.0.0.0 PORT=8000 COORDINATOR_DB=/data/coordinator.db PYTHONUNBUFFERED=1
 EXPOSE 8000
-# Loading the sample tasks is safe to repeat: papers already in the database are skipped.
-CMD ["sh", "-c", "python scripts/seed.py data/sample_tasks.json \"$COORDINATOR_DB\" && exec python -m coordinator.server"]
+# Both loading steps are safe to repeat: papers and prepared mission candidates already in the
+# database are skipped and never overwritten. Loading a candidate does not open it to volunteers.
+CMD ["sh", "-c", "python scripts/seed.py data/sample_tasks.json \"$COORDINATOR_DB\" && python scripts/missions.py load && exec python -m coordinator.server"]

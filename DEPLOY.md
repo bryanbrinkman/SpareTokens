@@ -77,12 +77,31 @@ In `fly.toml`, under `[env]`, set `PUBLIC_URL` to the site's address. Then fill 
 public, its address, and push. Until a value is filled in, the transparency page and
 footer state that it has not been published. None of this is secret.
 
+## 7. Turn on the administrator's review queue (optional)
+
+Research missions are reviewed at `/admin`. Those pages answer "not found" until you set a secret:
+
+```bash
+fly secrets set ADMIN_TOKEN="$(openssl rand -base64 24)" --app sparetokens
+```
+
+Keep the value in your password manager. To list what the curated sources publish:
+
+```bash
+fly ssh console -C "python scripts/missions.py refresh"
+```
+
+Nothing found this way is shown or opened to volunteers until you decide so. See [docs/MISSIONS.md](docs/MISSIONS.md).
+
 ## Upgrading an existing deployment
 
 Nothing needs to be run by hand. On the first start after an upgrade the server adds the
 new columns to the existing database (it never removes or rewrites data), and the start
 command withdraws the security-test sample paper from the volunteer queue, so the paper
 count drops from 10 to 9. Existing volunteers, tokens and submissions carry over.
+
+The research-missions release adds new tables on first start and loads the prepared
+candidate in `data/missions/` as a proposal. It is not open to volunteers.
 
 ## Connect a volunteer's assistant
 

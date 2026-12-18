@@ -86,6 +86,7 @@ not yet published; nothing is filled in by default.
 `Store` upgrades an older database when it opens it. The upgrade only adds columns and
 indexes (`volunteers.public_id`, `volunteers.display`, `volunteers.left_at`,
 `tasks.hidden`); it never drops or rewrites existing rows and is safe to run repeatedly.
+The research-missions registry adds its own tables the same way and changes no existing one.
 
 ### The security-test paper
 
@@ -94,6 +95,20 @@ marked `"security_test": true` in `data/sample_tasks.json`. `scripts/seed.py` do
 load such papers, and withdraws one that an earlier version loaded (the row is kept but
 is no longer handed out, counted or exported). `scripts/simulate.py` still loads it, into
 its own temporary database, so the test keeps covering it.
+
+## Research missions
+
+Alongside the pilot there is a registry of real research tasks proposed from public sources:
+discovery from curated sources, an administrator's review queue at `/admin`, bounded trials,
+per-mission verification and public pages at `/missions`. Discovery never publishes or starts
+anything; every step toward volunteers is an administrator's recorded decision.
+
+- Full description: [docs/MISSIONS.md](docs/MISSIONS.md)
+- Refresh the sources: `python scripts/missions.py refresh`
+- The administrator's pages exist only when the `ADMIN_TOKEN` secret is set (16 characters or more)
+- One real candidate is prepared in `data/missions/`. It is not open to volunteers.
+  Its local trial is written up in [docs/trials/](docs/trials/wash-diarrhoea-studies-since-2021.md)
+- Code-and-test work is unavailable: there is no isolated runner, and research code is never run by the web server
 
 ## Deploy
 
@@ -120,6 +135,11 @@ coordinator has to be deployed at a public HTTPS address first. Then tell the as
 | `my_stats` | Papers submitted, how often they matched the accepted answer, and the profile address |
 | `update_profile` | Switches public display between the nickname and "Anonymous contributor" |
 | `leave_project` | Erases the nickname, closes the profile and cancels the token. Submitted answers are kept without a name |
+| `list_missions` | Lists active research missions the assistant has the stated capabilities for |
+| `get_mission_task` | Hands out one document from an active mission, or from a trial when given its code |
+| `submit_mission_result` | Records the answers with their supporting passages and runs the mission's checks |
+
+The first seven tools and the pilot's behaviour are unchanged.
 
 ## How agreement works
 

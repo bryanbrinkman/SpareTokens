@@ -429,3 +429,28 @@ table code { white-space:nowrap; }
 .confirm .when { font-size:.88rem; color:var(--muted); margin-top:10px; }
 .confirm-states { list-style:none; margin:14px 0 0; padding:0; display:grid; gap:6px; font-size:.93rem; }
 .confirm-states li { display:flex; gap:8px; align-items:flex-start; }
+
+/* research missions and administration */
+.missions { display:grid; gap:14px; }
+.mission-card { display:block; } .mission-card h3 { margin:10px 0 6px; } .mission-card h3 a { color:var(--ink); text-decoration:none; } .mission-card h3 a:hover { text-decoration:underline; }
+.stage-legend { list-style:none; margin:0 0 22px; padding:0; display:grid; gap:8px; font-size:.93rem; color:var(--muted); }
+.page-head .tags { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 12px; }
+.outputs { list-style:none; padding:0; display:grid; gap:10px; } .outputs code { white-space:pre-wrap; word-break:break-word; font-size:.82rem; }
+.prose .meter { margin:10px 0 18px; } .prose .num { font-family:var(--mono); }
+.admin h2 { font-size:1.12rem; margin:34px 0 10px; padding-top:18px; border-top:1px solid var(--line); }
+.admin-bar { display:flex; gap:14px; align-items:center; margin-top:12px; }
+.admin-form { display:grid; gap:12px; max-width:860px; margin-bottom:14px; } .admin-form.card { padding:20px; }
+.admin-form textarea, .admin-form input[type=text], .admin-form input[type=url], .admin-form input[type=password], .admin-form input[type=number], .admin-form select {
+  width:100%; font:inherit; color:var(--ink); background:var(--surface); border:1px solid var(--line-2); border-radius:var(--radius-sm); padding:9px 11px; }
+.admin-form textarea.mono { font:.84rem/1.45 var(--mono); }
+.admin-form fieldset { border:1px solid var(--line); border-radius:var(--radius-sm); padding:10px 14px; display:grid; gap:6px; } .admin-form legend { font-weight:600; font-size:.9rem; padding:0 6px; }
+.admin-form .field > span { font-weight:600; font-size:.9rem; display:block; margin-bottom:5px; }
+.admin-actions { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:14px; } .admin-actions h2 { border:0; margin:0; padding:0; }
+.admin-list { list-style:none; margin:0; padding:0; display:grid; gap:8px; } .admin-list code { font-size:.8rem; word-break:break-word; }
+.admin-list.suggestions li { border:1px solid var(--line); border-radius:var(--radius-sm); padding:12px 14px; } .admin-list.suggestions p { margin:0 0 6px; overflow-wrap:anywhere; }
+.admin-dl dt { font-weight:600; margin-top:12px; } .admin-dl dd { margin:4px 0 0; color:var(--muted); }
+.moves { display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .moves .blocker { flex-basis:100%; }
+.inline-grid { grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); align-items:end; } .inline-form { display:flex; gap:8px; flex-wrap:wrap; }
+.admin details.card { padding:16px 20px; margin-bottom:12px; } .admin details summary { cursor:pointer; font-weight:600; }
+.admin td code { font-size:.78rem; word-break:break-word; white-space:pre-wrap; }
+.suggest-form .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }

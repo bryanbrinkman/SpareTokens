@@ -100,7 +100,8 @@ class ContributionCycle(unittest.IsolatedAsyncioTestCase):
         async with Client(f"{URL}/mcp") as client:
             tools = {t.name for t in (await client.list_tools()).tools}
             self.assertEqual(tools, {"project_guide", "join", "get_task", "submit_result", "my_stats",
-                                     "update_profile", "leave_project"})
+                                     "update_profile", "leave_project",
+                                     "list_missions", "get_mission_task", "submit_mission_result"})
             before = fetch_json("/api/dashboard")
             self.assertEqual((before["papers"], before["submissions"], before["available_now"]), (2, 0, 2))
 

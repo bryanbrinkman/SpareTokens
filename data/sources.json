@@ -1,0 +1,55 @@
+{
+  "sources": [
+    {
+      "key": "drivendata",
+      "name": "DrivenData",
+      "kind": "challenge",
+      "url": "https://www.drivendata.org/competitions/",
+      "adapter": "drivendata_listing",
+      "enabled": true,
+      "method": "Public competitions page. No feed or API is documented; robots.txt permits /competitions/.",
+      "verified": "2026-12-18"
+    },
+    {
+      "key": "grand-challenge",
+      "name": "Grand Challenge",
+      "kind": "challenge",
+      "url": "https://grand-challenge.org/challenges/",
+      "adapter": "grand_challenge_listing",
+      "enabled": true,
+      "method": "Public challenges page, first page only. The site has an API, but robots.txt disallows /api/, so it is not used.",
+      "verified": "2026-12-18"
+    },
+    {
+      "key": "3ie-egm",
+      "name": "3ie (International Initiative for Impact Evaluation)",
+      "kind": "evidence_synthesis",
+      "url": "https://3ieimpact.org/evidence-hub/evidence-gap-maps",
+      "adapter": "threeie_egm",
+      "enabled": true,
+      "method": "Public evidence gap maps page. The interactive maps themselves need a browser and are linked, not read.",
+      "verified": "2026-12-18"
+    },
+    {
+      "key": "europepmc-reviews",
+      "name": "Europe PMC",
+      "kind": "evidence_synthesis",
+      "url": "https://www.ebi.ac.uk/europepmc/webservices/rest/search",
+      "adapter": "europepmc_search",
+      "query": "(TITLE:\"systematic review\" OR TITLE:\"evidence gap map\") AND (TITLE:\"neglected tropical\" OR TITLE:schistosomiasis OR TITLE:\"post-harvest\" OR TITLE:postharvest OR TITLE:\"food loss\" OR TITLE:\"drinking water\" OR TITLE:\"water treatment\") AND OPEN_ACCESS:y AND LICENSE:\"cc by\"",
+      "page_size": 25,
+      "enabled": true,
+      "method": "Documented REST search API. Lists the 25 most recent open-access (CC BY) reviews matching the query.",
+      "verified": "2026-12-18"
+    },
+    {
+      "key": "github-issues",
+      "name": "GitHub issue trackers of research software",
+      "kind": "issue_tracker",
+      "url": "https://api.github.com/",
+      "adapter": "",
+      "enabled": false,
+      "disabled_reason": "Not connected. No adapter has been checked against the live service, and no list of research-software repositories has been chosen. Submit an issue's address by hand instead."
+    }
+  ]
+}

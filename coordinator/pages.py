@@ -50,11 +50,11 @@ LOGO = ('<svg class="logo-mark" width="26" height="26" viewBox="0 0 32 32" aria-
         '<circle cx="16" cy="25.4" r="3.3"/><circle cx="24.1" cy="20.7" r="3.3"/></g>'
         '<circle cx="26.4" cy="9" r="3.3" fill="var(--logo-b)"/></svg>')
 
-NAV = [("/#how", "How It Works"), ("/projects", "Projects"), ("/#dashboard", "Live Dashboard"),
+NAV = [("/#how", "How It Works"), ("/missions", "Missions"), ("/#dashboard", "Live Dashboard"),
        ("/community", "Community"), ("/transparency", "Transparency")]
 
 PILOT_TEXT = {
-    "all": ("<b>Fictional-data pilot.</b> Every study in Spare Tokens today is invented to test the "
+    "all": ("<b>Fictional-data pilot.</b> Every study volunteers work on today is invented to test the "
             "method. Nothing on this site is a real research result."),
     "some": ("<b>Pilot.</b> Studies marked <i>fictional</i> are invented to test the method and are "
              "not real research results."),
@@ -143,7 +143,8 @@ Currently a fictional-data pilot.</p>
 <li><a href="/#how">How it works</a></li>
 <li><a href="/#faq">Questions</a></li></ul></div>
 <div><h2>Project</h2><ul>
-<li><a href="/projects">Projects</a></li>
+<li><a href="/missions">Research missions</a></li>
+<li><a href="/projects">Pilot project</a></li>
 <li><a href="/explore">Research explorer</a></li>
 <li><a href="/#dashboard">Live dashboard</a></li>
 <li><a href="/community">Community</a></li></ul></div>
@@ -256,7 +257,7 @@ which is an AI-generated summary, not independently verified.</p>
 {_section_head("Trust and transparency", "Know exactly what you are connecting to")}
 <div class="trust-grid">
 <div class="trust-item">{icon("hand", 20)}<h3>It can only hand out text and take answers</h3>
-<p>The connector has seven tools. None of them can read your files, your other chats or your other tools.</p></div>
+<p>The connector has ten tools. None of them can read your files, your other chats or your other tools.</p></div>
 <div class="trust-item">{icon("eye", 20)}<h3>It stores a nickname and your answers</h3>
 <p>No email address, no real name, no account. You can show as anonymous, and you can leave and have your nickname erased.</p></div>
 <div class="trust-item">{icon("shield", 20)}<h3>Summaries are treated as data</h3>
@@ -502,6 +503,9 @@ tells your assistant to stop at the number of tasks you requested, or sooner if 
 <tr><td><code>submit_result</code></td><td>Records your assistant's six structured fields and one-sentence summary for that study.</td></tr>
 <tr><td><code>my_stats</code></td><td>Returns your own contribution count and profile address.</td></tr>
 <tr><td><code>update_profile</code></td><td>Switches your public display between your nickname and “Anonymous contributor”.</td></tr>
+<tr><td><code>list_missions</code></td><td>Lists research missions that are open and that your assistant says it is able to work on.</td></tr>
+<tr><td><code>get_mission_task</code></td><td>Returns one document from a research mission, with the fields to fill in. Only for an active mission, or a trial the operator set up.</td></tr>
+<tr><td><code>submit_mission_result</code></td><td>Records your assistant's answers for that document, with the exact passages that support them.</td></tr>
 <tr><td><code>leave_project</code></td><td>Erases your nickname, closes your profile and cancels your token.</td></tr>
 </tbody></table></div>
 <p>A connector can only respond when your assistant calls one of its tools. It cannot read your
@@ -533,9 +537,12 @@ runs against a separate temporary database.</p>
 <tr><td>Your display choice (nickname or anonymous)</td><td>To respect it.</td></tr>
 <tr><td>Each answer your assistant submitted (six structured fields and a one-sentence summary), and when</td><td>To calculate agreement.</td></tr>
 <tr><td>Which studies were handed to you, and when</td><td>So you never get the same study twice.</td></tr>
+<tr><td>For a research mission: each answer, the passages quoted in support, any notes, and the result of the automatic checks</td><td>To check the work and keep a record of how each item was decided.</td></tr>
+<tr><td>If you use “Suggest a problem”: the four answers you typed</td><td>So the operator can review the suggestion. No name or contact detail is asked for.</td></tr>
 </tbody></table></div>
 <p>The database does not store your name, email address, IP address, AI provider, model, prompts or
-conversation. The site sets no cookies and loads no analytics, fonts or scripts from other companies.
+conversation. The site sets no cookies for visitors or volunteers (the operator's own sign-in sets one,
+for the operator only) and loads no analytics, fonts or scripts from other companies.
 Your browser keeps a few preferences on your own device (light or dark theme, your progress through the
 setup steps, which achievement animations you have seen); they are never sent to the server.</p>
 <p>Like any website, the server and its hosting provider (Fly.io) process technical request data such as IP
@@ -594,6 +601,8 @@ of date; the provider's own guide is always the authority.</li>
 
 <h2 id="partners">Research partners</h2>
 <p>None. No organisation has reviewed, commissioned or agreed to use this work.</p>
+<p><a href="/missions">Research missions</a> are proposed from public material. Unless a mission's page says
+otherwise, the authors of that material have not been contacted and are not partners.</p>
 
 <h2 id="source">Source code</h2>
 {source}
