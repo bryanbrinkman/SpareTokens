@@ -26,7 +26,11 @@ from .store import MAX_REPLICAS, QUORUM, TARGET_REPLICAS, Store
 
 STATIC = Path(__file__).parent / "static"
 CSV_COLUMNS = ["source_id", "title", "disease", "study_design", "interventions",
-               "sample_size", "countries", "outcome_direction", "key_finding", "synthetic"]
+               "sample_size", "countries", "outcome_direction", "key_finding", "synthetic",
+               # Added after the first release, always at the end so older readers keep working.
+               "key_finding_basis", "human_reviewed"]
+# The six structured fields are agreed by vote; the key finding is one assistant's sentence.
+KEY_FINDING_BASIS = "ai_generated_summary_not_independently_verified"
 
 # Scripts and styles come only from this site, so text supplied by volunteers can never run.
 SECURITY_HEADERS = {
@@ -44,6 +48,7 @@ class Site:
     invite_only: bool = False
     public_url: str = ""
     operator_name: str = ""
+    operator_bio: str = ""
     contact: str = ""
     source_url: str = ""
 
@@ -216,6 +221,8 @@ def register(mcp, store: Store, site: Site) -> None:
             "leaderboard": store.leaderboard(period),
             "milestones": store.milestones(),
             "goal": {"papers": t["papers"], "accepted": t["accepted"]},
+            "contributions": t["submissions"],
+            "available_now": store.available_for(None),
             "activity": store.activity(10),
         })
 
@@ -237,7 +244,7 @@ def register(mcp, store: Store, site: Site) -> None:
         p = store.profile(public_id)
         return json_response({"found": True, "profile": {
             k: p[k] for k in ("id", "name", "anonymous", "contributions", "consensus",
-                              "awaiting", "in_review")}})
+                              "awaiting", "in_review", "last_contribution_at", "available")}})
 
     # --- dataset --------------------------------------------------------------
     @mcp.custom_route("/export.csv", methods=["GET"])
@@ -246,7 +253,8 @@ def register(mcp, store: Store, site: Site) -> None:
         writer = csv.DictWriter(buf, fieldnames=CSV_COLUMNS, extrasaction="ignore")
         writer.writeheader()
         for r in store.accepted_records():
-            row = dict(r, interventions="; ".join(r["interventions"]), countries="; ".join(r["countries"]))
+            row = dict(r, interventions="; ".join(r["interventions"]), countries="; ".join(r["countries"]),
+                       key_finding_basis=KEY_FINDING_BASIS, human_reviewed=False)
             # Stop spreadsheet apps from treating volunteer-supplied text as a formula.
             for k, val in row.items():
                 if isinstance(val, str) and val[:1] in "=+-@":

@@ -72,10 +72,10 @@ Watch the deploy under the repository's Actions tab. When it finishes:
 
 ## 6. Tell visitors who runs it (optional but recommended)
 
-In `fly.toml`, under `[env]`, set `PUBLIC_URL` to the site's address and, when you are
-ready to publish them, `OPERATOR_NAME`, `OPERATOR_CONTACT` and `SOURCE_URL`. Until they
-are set, the transparency page states that the operator has not published these details.
-None of them is secret, so they belong in `fly.toml`, not in `fly secrets`.
+In `fly.toml`, under `[env]`, set `PUBLIC_URL` to the site's address. Then fill in
+`data/operator.toml` with your name, a short bio, a contact address and, if the code is
+public, its address, and push. Until a value is filled in, the transparency page and
+footer state that it has not been published. None of this is secret.
 
 ## Upgrading an existing deployment
 
@@ -89,7 +89,8 @@ count drops from 10 to 9. Existing volunteers, tokens and submissions carry over
 The site's own guide at `https://<name>.fly.dev/join` walks through this. In short: add
 `https://<name>.fly.dev/mcp` as a custom connector, then say:
 
-> Join the Spare Tokens project as "my-handle" with invite code <code>, and do 10 tasks.
+> Join the Spare Tokens project as "my-handle" with invite code <code>. Complete up to 10
+> available tasks, then stop.
 
 ## Good to know
 

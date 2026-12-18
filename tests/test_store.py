@@ -80,6 +80,7 @@ class PrivacyTests(StoreCase):
         self.assertNotIn("secret-heron", everything)
         self.assertEqual(self.store.profile(public_id)["name"], ANONYMOUS_NAME)
         self.assertNotIn(public_id, json.dumps([self.store.leaderboard(), self.store.activity()]))
+        self.assertEqual(self.store.leaderboard(), [])   # left out of contributor lists entirely
 
     def test_display_can_be_switched(self):
         vid = self.volunteer("heron")
@@ -143,6 +144,65 @@ class ConsensusReportingTests(StoreCase):
         self.assertEqual(sum(day["contributions"] for day in board["history"]), 2)
         reached = {(m["kind"], m["target"]) for m in self.store.milestones() if m["reached_at"]}
         self.assertEqual(reached, {("contributions", 1), ("consensus", 1), ("contributors", 1)})
+
+
+class AvailabilityTests(StoreCase):
+    def setUp(self):
+        super().setUp()
+        for i in range(3):
+            self.store.add_task(f"A-{i}", f"Paper {i}", "text", synthetic=True)
+
+    def test_availability_falls_as_a_volunteer_works_and_ends_at_zero(self):
+        vid = self.volunteer("a")
+        self.assertEqual((self.store.available_for(None), self.store.available_for(vid)), (3, 3))
+        for left in (2, 1, 0):
+            self.contribute(vid)
+            self.assertEqual(self.store.available_for(vid), left)
+        self.assertIsNone(self.store.next_task(vid))
+        self.assertEqual(self.store.available_for(None), 3)   # still open to other people
+
+    def test_asking_again_returns_the_paper_already_held(self):
+        vid = self.volunteer("a")
+        first = self.store.next_task(vid)
+        self.assertEqual(self.store.next_task(vid)["id"], first["id"])
+        self.assertEqual(self.store.available_for(vid), 3)    # the held paper is still theirs to do
+        self.store.submit(vid, first["id"], dict(ANSWER))
+        self.assertNotEqual(self.store.next_task(vid)["id"], first["id"])
+        with self.assertRaises(ValueError):
+            self.store.submit(vid, first["id"], dict(ANSWER))
+        self.assertEqual(self.store.totals()["submissions"], 1)
+
+    def test_decided_papers_are_not_available(self):
+        for name in "ab":
+            vid = self.volunteer(name)
+            for _ in range(3):
+                self.contribute(vid)
+        self.assertEqual(self.store.totals()["accepted"], 3)
+        self.assertEqual(self.store.available_for(None), 0)
+        self.assertIsNone(self.store.next_task(self.volunteer("c")))
+
+
+class OperatorConfigTests(unittest.TestCase):
+    def test_repository_ships_no_invented_operator_details(self):
+        import tomllib
+        values = tomllib.loads((ROOT / "data" / "operator.toml").read_text())
+        self.assertEqual(set(values), {"name", "bio", "contact", "source_url"})
+
+    def test_footer_and_transparency_follow_the_configuration(self):
+        from coordinator import pages
+        from coordinator.web import Site
+        blank = pages.transparency(Site("P"), "https://x.example")
+        self.assertIn("Not yet published", blank)
+        named = Site("P", operator_name="Ada <Example>", operator_bio="Bio.", contact="a@example.org",
+                     source_url="https://example.org/code")
+        page = pages.transparency(named, "https://x.example")
+        self.assertIn("Ada &lt;Example&gt;", page)
+        self.assertIn("mailto:a@example.org", page)
+        self.assertNotIn("Not yet published", page)
+        footer = pages.layout(title="t", description="d", body="", path="/", scripts=(), boot=None,
+                              version="v", base_url="https://x.example", pilot="all", site=named)
+        self.assertIn("Run by Ada &lt;Example&gt;.", footer)
+        self.assertIn('href="/transparency#contact"', footer)
 
 
 class HiddenTaskTests(StoreCase):

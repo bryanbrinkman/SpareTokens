@@ -219,6 +219,18 @@ class Store:
     def _next_task(self, volunteer_id: int, now: float) -> sqlite3.Row | None:
         self.db.execute("BEGIN IMMEDIATE")
         try:
+            # A repeated request returns the paper this volunteer already holds and has not
+            # answered, so a retry never uses up a second paper.
+            held = self.db.execute(
+                """SELECT t.* FROM assignments a JOIN tasks t ON t.id = a.task_id
+                   WHERE a.volunteer_id = ? AND a.assigned_at > ? AND t.status = 'open' AND t.hidden = 0
+                     AND NOT EXISTS (SELECT 1 FROM submissions s
+                                     WHERE s.task_id = a.task_id AND s.volunteer_id = a.volunteer_id)
+                   ORDER BY a.assigned_at LIMIT 1""",
+                (volunteer_id, now - LEASE_SECONDS)).fetchone()
+            if held is not None:
+                self.db.execute("COMMIT")
+                return held
             row = self.db.execute(
                 """
                 SELECT t.*,
@@ -249,6 +261,36 @@ class Store:
             self.db.execute("ROLLBACK")
             raise
         return row
+
+    @locked
+    def available_for(self, volunteer_id: int | None = None, now: float | None = None) -> int:
+        """How many papers this volunteer could be handed right now (read-only).
+
+        With no volunteer, the number open to someone who has not joined yet. The figure
+        can change at any moment as other volunteers take and finish papers.
+        """
+        now = now or time.time()
+        return self.db.execute(
+            """
+            SELECT COUNT(*) FROM (
+              SELECT t.id,
+                (SELECT COUNT(*) FROM submissions s WHERE s.task_id = t.id) AS done,
+                (SELECT COUNT(*) FROM assignments a WHERE a.task_id = t.id
+                   AND a.assigned_at > :cutoff AND (:vid IS NULL OR a.volunteer_id != :vid)
+                   AND NOT EXISTS (SELECT 1 FROM submissions s
+                                   WHERE s.task_id = a.task_id AND s.volunteer_id = a.volunteer_id)
+                ) AS pending
+              FROM tasks t
+              WHERE t.status = 'open' AND t.hidden = 0
+                AND (:vid IS NULL OR NOT EXISTS (
+                      SELECT 1 FROM assignments a WHERE a.task_id = t.id AND a.volunteer_id = :vid
+                        AND (a.assigned_at <= :cutoff OR EXISTS (
+                              SELECT 1 FROM submissions s
+                              WHERE s.task_id = a.task_id AND s.volunteer_id = a.volunteer_id))))
+            ) WHERE done + pending < CASE WHEN done < :target THEN :target ELSE :max END
+            """,
+            {"cutoff": now - LEASE_SECONDS, "vid": volunteer_id,
+             "target": TARGET_REPLICAS, "max": MAX_REPLICAS}).fetchone()[0]
 
     @locked
     def submit(self, volunteer_id: int, task_id: int, fields: dict) -> str:
@@ -439,6 +481,7 @@ class Store:
             "active_30d": self.db.execute(q.format(col="volunteer_id"), (now - 30 * DAY,)).fetchone()[0],
             "completion": round(100 * t["accepted"] / t["papers"], 1) if t["papers"] else 0,
             "fictional_papers": flags["fictional"],
+            "available_now": self.available_for(None, now),
             "history": self.history(now),
             "activity": self.activity(),
             "updated_at": now,
@@ -546,6 +589,8 @@ class Store:
             "anonymous": not public,
             "joined_at": v["joined_at"],
             "contributions": len(subs),
+            "last_contribution_at": subs[0]["created_at"] if subs else None,
+            "available": self.available_for(v["id"], now),
             "consensus": by_status.get("accepted", 0),
             "awaiting": by_status.get("open", 0),
             "in_review": by_status.get("needs_review", 0),
@@ -564,14 +609,17 @@ class Store:
 
     @locked
     def leaderboard(self, period: str = "all", limit: int = 20, now: float | None = None) -> list[dict]:
-        """Contributors by number of contributions. Agreement is deliberately not ranked."""
+        """Contributors by number of contributions. Agreement is deliberately not ranked.
+
+        Anonymous contributors are left out altogether, as the setup guide promises.
+        """
         now = now or time.time()
         since = {"week": now - 7 * DAY, "month": now - 30 * DAY}.get(period, 0)
         rows = self.db.execute(
             """SELECT v.handle, v.public_id, v.display, v.left_at, COUNT(*) AS n
                FROM submissions s JOIN volunteers v ON v.id = s.volunteer_id
                JOIN tasks t ON t.id = s.task_id
-               WHERE t.hidden = 0 AND v.left_at IS NULL AND s.created_at > ?
+               WHERE t.hidden = 0 AND v.left_at IS NULL AND v.display = 'public' AND s.created_at > ?
                GROUP BY v.id ORDER BY n DESC, MIN(s.created_at) LIMIT ?""", (since, limit)).fetchall()
         return [{**self._public(r), "contributions": r["n"]} for r in rows]
 

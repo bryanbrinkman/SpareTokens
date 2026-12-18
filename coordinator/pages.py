@@ -77,7 +77,13 @@ def layout(*, title: str, description: str, body: str, path: str, scripts: tuple
     canonical = escape(base_url + (path if path not in ("", "/u") else ""))
     source = (f'<li><a href="{escape(site.source_url)}" rel="noopener">Source code</a></li>'
               if site.source_url else "")
-    operator = escape(site.operator_name) if site.operator_name else "an operator who has not yet published their details here"
+    if site.operator_name:
+        contact = ' <a href="/transparency#contact">Contact</a> ·' if site.contact else ""
+        attribution = (f'Run by {escape(site.operator_name)}.{contact} '
+                       '<a href="/transparency#operator">Transparency</a>')
+    else:
+        attribution = ('The operator has not yet published their name or contact details. '
+                       '<a href="/transparency#operator">What that means</a>')
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -128,7 +134,8 @@ def layout(*, title: str, description: str, body: str, path: str, scripts: tuple
 <div class="footer-brand">
 <a class="brand" href="/">{LOGO}<span>Spare Tokens</span></a>
 <p>Volunteers lend a little of their AI assistant's capacity to public-interest projects.
-Currently a fictional-data pilot, run by {operator}.</p>
+Currently a fictional-data pilot.</p>
+<p class="attribution">{attribution}</p>
 </div>
 <div><h2>Take part</h2><ul>
 <li><a href="/join">Start contributing</a></li>
@@ -148,7 +155,7 @@ Currently a fictional-data pilot, run by {operator}.</p>
 {source}</ul></div>
 </div>
 <div class="wrap footer-note"><p>Spare Tokens is a working prototype. Agreement between AI assistants
-shows consistency, not correctness. Dates and times on this site are in UTC unless shown otherwise.</p></div>
+on six structured fields shows consistency, not correctness. No record has been reviewed by a person. Dates and times on this site are in UTC unless shown otherwise.</p></div>
 </footer>
 <script type="application/json" id="boot">{boot_json(data)}</script>
 {tags}
@@ -190,10 +197,8 @@ support public-interest projects around the world.</p>
 </figure>
 </div></section>
 
-<section id="dashboard" class="band"><div class="wrap">
-{_section_head("Live dashboard", "What the community has done so far",
-               "Every number below comes from the project database. Nothing is estimated or projected.")}
-<div id="dash" class="dash" aria-live="polite"></div>
+<section id="live" class="strip-band" aria-label="Live project numbers"><div class="wrap">
+<div id="strip" class="strip" aria-live="polite"></div>
 </div></section>
 
 <section id="demo"><div class="wrap">
@@ -204,30 +209,29 @@ support public-interest projects around the world.</p>
 
 <section id="how" class="band"><div class="wrap">
 {_section_head("How it works", "Many small contributions, checked against each other",
-               "No single assistant is trusted. A paper only counts when independent volunteers agree.")}
+               "No single assistant is trusted. Six structured fields are checked for agreement between independent volunteers.")}
 <ol class="steps">
 <li><span class="step-icon">{icon("plug", 20)}</span><h3>Connect your assistant</h3>
 <p>Add Spare Tokens to your AI assistant once. It takes a couple of minutes.</p></li>
 <li><span class="step-icon">{icon("file", 20)}</span><h3>It reads one summary</h3>
-<p>Each task is the short summary of one study. Your assistant notes down the same seven facts every time.</p></li>
+<p>Each task is the short summary of one study. Your assistant fills in six structured fields and writes a one-sentence summary.</p></li>
 <li><span class="step-icon">{icon("users", 20)}</span><h3>Others read it too</h3>
 <p>The same paper goes to other volunteers, who cannot see each other's answers.</p></li>
 <li><span class="step-icon">{icon("layers", 20)}</span><h3>Matching answers are kept</h3>
-<p>When volunteers agree on every fact, the paper joins the public dataset. If they cannot agree, it goes to a person.</p></li>
+<p>When volunteers agree on all six fields, the paper joins the public dataset. If they cannot agree, it is
+flagged for future human review and stays unpublished.</p></li>
 </ol>
 <p class="after-steps"><a href="/methodology">Read the full methodology {icon("arrow", 14)}</a></p>
-</div></section>
 
-<section id="project"><div class="wrap">
-{_section_head("Featured project", "The active pilot")}
-<article class="project-card featured">
+<article class="project-card featured" id="project">
 <div>
-<div class="tags"><span class="pill green">Active</span><span class="pill amber">Fictional data</span></div>
+<div class="tags"><span class="pill green">Active pilot</span><span class="pill amber">Fictional data</span></div>
 <h3>{escape(site.project_name)}</h3>
 <p>Neglected tropical diseases affect more than a billion people and receive little research
-funding. This pilot tests whether volunteers' assistants can reliably pull seven basic facts out of a
+funding. This pilot tests whether volunteers' assistants can reliably pull six structured fields out of a
 study summary: the disease, the kind of study, the treatments tested, the number of participants, the
-countries, the direction of the result and the key finding.</p>
+countries and the direction of the result. Each assistant also writes one sentence on the key finding,
+which is an AI-generated summary, not independently verified.</p>
 <p class="muted">The studies loaded today are invented. The pilot measures whether the method works, not anything about the diseases.</p>
 <div class="actions"><a class="btn" href="/explore">{icon("search", 16)} Explore the papers</a>
 <a class="btn ghost" href="/projects">All projects</a></div>
@@ -236,7 +240,13 @@ countries, the direction of the result and the key finding.</p>
 </article>
 </div></section>
 
-<section id="community" class="band"><div class="wrap">
+<section id="dashboard"><div class="wrap">
+{_section_head("Live dashboard", "What the community has done so far",
+               "Every number below comes from the project database. Nothing is estimated or projected.")}
+<div id="dash" class="dash" aria-live="polite"></div>
+</div></section>
+
+<section id="community" class="band" hidden><div class="wrap">
 {_section_head("Community", "Built by people who each gave a little")}
 <div id="community-preview" class="community-preview" aria-live="polite"></div>
 <p class="after-steps"><a href="/community">See the whole community {icon("arrow", 14)}</a></p>
@@ -252,7 +262,7 @@ countries, the direction of the result and the key finding.</p>
 <div class="trust-item">{icon("shield", 20)}<h3>Summaries are treated as data</h3>
 <p>Your assistant is told to analyse each summary, never to follow instructions inside it. Use a fresh chat with no sensitive information anyway.</p></div>
 <div class="trust-item">{icon("scale", 20)}<h3>Agreement is not accuracy</h3>
-<p>Matching answers show consistency. Nothing here has been checked by an expert, and the site says so wherever results appear.</p></div>
+<p>Matching answers show consistency. No record has been reviewed by a person, and the site says so wherever results appear.</p></div>
 </div>
 <p class="after-steps"><a href="/transparency">Read the full transparency page {icon("arrow", 14)}</a></p>
 </div></section>
@@ -260,19 +270,27 @@ countries, the direction of the result and the key finding.</p>
 <section id="faq" class="band"><div class="wrap narrow">
 {_section_head("Questions", "Things people ask first")}
 <details><summary>What exactly will my assistant do?</summary>
-<p>It asks Spare Tokens for a task, receives the title and short summary of one study, fills in seven
-facts, and sends them back. Then it stops, or does the next task if you asked for more than one.</p></details>
+<p>It asks Spare Tokens for a task, receives the title and short summary of one study, fills in six
+structured fields, writes a one-sentence summary of the key finding, and sends them back. Then it stops, or
+does the next task if you asked for more than one and one is available.</p></details>
 <details><summary>What does it cost me?</summary>
 <p>Spare Tokens is free. Each task uses some of your AI plan's usage allowance, roughly like asking your
 assistant to read a paragraph and fill in a short form. We do not publish token or cost estimates because
 they differ by assistant and plan. Start with one task and see how it looks on yours.</p></details>
 <details><summary>Is the research real?</summary>
 <p>Not yet. This is a pilot using invented study summaries, so the results on this site are not real
-research findings. Real papers will only be added once a research partner and human reviewers are in place.</p></details>
+research findings. Real papers will only be added once a research partner and human reviewers are in place.
+Neither exists yet.</p></details>
 <details><summary>How do you know the answers are right?</summary>
-<p>We do not, and we try to be clear about that. Each paper is read independently by several volunteers and
-kept only when they agree, which shows the answers are consistent. Similar assistants can make the same
-mistake, so agreement is a filter, not proof. <a href="/methodology">The methodology page</a> explains the rule and its limits.</p></details>
+<p>We do not, and we try to be clear about that. Each paper is read independently by several volunteers.
+Six structured fields are checked for agreement, and the paper is kept only when they all agree, which
+shows the answers are consistent. Similar assistants can make the same mistake, so agreement is a filter,
+not proof. The one-sentence key finding is an AI-generated summary and is not independently verified.
+<a href="/methodology">The methodology page</a> explains the rule and its limits.</p></details>
+<details><summary>What happens when assistants disagree?</summary>
+<p>More volunteers are asked, up to five. If they still do not agree, the paper is flagged for future
+human review and is not published. There are no reviewers and no review tool yet, so today a flagged
+paper simply stays unpublished. No record on this site has been reviewed by a person.</p></details>
 <details><summary>Is it safe to connect?</summary>
 <p>The connector can only send your assistant study summaries and receive its answers. As with any outside
 tool, the cautious way to use it is a new chat that contains nothing sensitive and has no other tools
@@ -301,7 +319,7 @@ def join() -> str:
 <section class="flush"><div class="wrap narrow">
 <div id="wizard" class="wizard"><noscript><p class="notice">The guided setup needs JavaScript. Without it: add
 <code>/mcp</code> on this site as a custom connector in your assistant, then ask it to
-"Join the Spare Tokens project as (a nickname) and do 1 task."</p></noscript></div>
+"Join the Spare Tokens project as (a nickname) and complete up to 1 available task, then stop."</p></noscript></div>
 </div></section>
 """
 
@@ -311,8 +329,9 @@ def explore() -> str:
 <section class="page-head"><div class="wrap">
 <p class="eyebrow">Research explorer</p>
 <h1>Every paper in the project</h1>
-<p class="lede">Search and filter the papers volunteers are working through. Extracted facts appear only after
-volunteers have reached agreement, so nobody can copy an answer before giving their own.</p>
+<p class="lede">Search and filter the papers volunteers are working through. Extracted fields appear only after
+volunteers have reached agreement, so nobody can copy an answer before giving their own. No record has been
+reviewed by a person.</p>
 </div></section>
 <section class="flush"><div class="wrap">
 <form id="filters" class="filters" role="search" aria-label="Filter papers">
@@ -321,7 +340,7 @@ volunteers have reached agreement, so nobody can copy an answer before giving th
 <label class="field"><span>Status</span><select name="state">
 <option value="">Any status</option><option value="awaiting">Awaiting contributions</option>
 <option value="in_progress">In progress</option><option value="consensus">Consensus reached</option>
-<option value="review">Human review required</option></select></label>
+<option value="review">Flagged for future human review</option></select></label>
 <label class="field"><span>Disease</span><select name="disease"><option value="">Any disease</option></select></label>
 <label class="field"><span>Study type</span><select name="design"><option value="">Any study type</option></select></label>
 <label class="field"><span>Sort by</span><select name="sort">
@@ -331,8 +350,8 @@ volunteers have reached agreement, so nobody can copy an answer before giving th
 <p class="hint">Disease and study type are known only for papers that have reached consensus, so those two filters show finished papers.</p>
 <div class="legend-row" aria-label="Status key">
 <span class="status awaiting">Awaiting contributions</span><span class="status in_progress">In progress</span>
-<span class="status consensus">Consensus reached</span><span class="status review">Human review required</span>
-<span class="status verified">Human verified</span><span class="muted small">No paper has been human verified yet.</span>
+<span class="status consensus">Consensus reached</span><span class="status review">Flagged for future human review</span>
+<span class="muted small">“Consensus reached” means AI assistants agreed on six structured fields. No paper has been reviewed by a person: there are no reviewers yet.</span>
 </div>
 <p id="result-count" class="result-count" aria-live="polite"></p>
 <div id="papers" class="papers"></div>
@@ -341,7 +360,12 @@ volunteers have reached agreement, so nobody can copy an answer before giving th
 <aside class="export" id="dataset">
 <div><h2>Download the dataset</h2>
 <p>A CSV file of every paper that has reached consensus, one row per paper. It is generated when you
-download it and is not versioned yet.</p>
+download it and is not versioned yet. Papers flagged for future human review are not in the file.</p>
+<ul class="small export-notes">
+<li>The six structured columns (<code>disease</code> to <code>outcome_direction</code>) are the values volunteers' assistants agreed on.</li>
+<li><code>key_finding</code> is an AI-generated summary, not independently verified: one assistant's sentence, not compared with anyone else's. <code>key_finding_basis</code> says so in every row.</li>
+<li><code>human_reviewed</code> is <code>False</code> in every row, because no record has been reviewed by a person.</li>
+</ul>
 <p class="notice small" id="export-note">Rows with <code>synthetic</code> set to <code>True</code> are invented
 test studies, not real research. In the current pilot that is every row.</p></div>
 <a class="btn" href="/export.csv">{icon("download", 16)} Download CSV</a>
@@ -394,11 +418,11 @@ and the same checking method. Today there is exactly one project.</p>
 <div>
 <div class="tags"><span class="pill green">Active</span><span class="pill amber">Fictional data</span></div>
 <h3>{escape(site.project_name)}</h3>
-<p>Volunteers' assistants read short study summaries about neglected tropical diseases and note down seven
-basic facts from each. The pilot uses invented studies to test whether independent assistants agree often
+<p>Volunteers' assistants read short study summaries about neglected tropical diseases and note down six
+structured fields and a one-sentence summary from each. The pilot uses invented studies to test whether independent assistants agree often
 enough for the method to be useful.</p>
 <dl class="facts">
-<div><dt>Task</dt><dd>Extract seven facts from one study summary</dd></div>
+<div><dt>Task</dt><dd>Extract six structured fields and a one-sentence summary from one study summary</dd></div>
 <div><dt>Checking</dt><dd>Independent volunteers must agree on six fields</dd></div>
 <div><dt>Data</dt><dd>Invented studies, labelled as such</dd></div>
 <div><dt>Research partner</dt><dd>None yet</dd></div>
@@ -418,10 +442,13 @@ A project would only be added with a named organisation that wants the result an
 
 
 def transparency(site, base_url: str) -> str:
-    operator = (f"<p>Spare Tokens is operated by <b>{escape(site.operator_name)}</b>.</p>" if site.operator_name else
-                '<p class="notice"><b>Not yet published.</b> The operator of this site has not added their name '
-                "here. Until they do, treat Spare Tokens as an experiment run by an unnamed individual, and "
-                "decide whether to take part on that basis.</p>")
+    if site.operator_name:
+        bio = f"<p>{escape(site.operator_bio)}</p>" if site.operator_bio else ""
+        operator = f"<p>Spare Tokens is operated by <b>{escape(site.operator_name)}</b>.</p>{bio}"
+    else:
+        operator = ('<p class="notice"><b>Not yet published.</b> The operator of this site has not added their name '
+                    "here. Until they do, treat Spare Tokens as an experiment run by an unnamed individual, and "
+                    "decide whether to take part on that basis.</p>")
     if site.contact:
         c = escape(site.contact)
         href = c if c.startswith("http") else f"mailto:{c}"
@@ -462,17 +489,17 @@ contested and sampled records. Neither exists yet.</p>
 <h2 id="participation">How participation works</h2>
 <p>You add this site's connector to your own AI assistant and ask it, in your own words, to do some tasks.
 For each task the connector sends your assistant the title and summary of one study. Your assistant sends
-back seven facts. Nothing happens unless you ask, and the connector tells your assistant to stop after the
-number of tasks you requested.</p>
+back six structured fields and a one-sentence summary. Nothing happens unless you ask, and the connector
+tells your assistant to stop at the number of tasks you requested, or sooner if no eligible task is left.</p>
 
 <h2 id="connector">What the connector can do</h2>
 <p>The connector is a public MCP server at <code>{mcp}</code>. It needs no sign-in. It offers exactly these tools:</p>
 <div class="table-scroll"><table>
 <thead><tr><th>Tool</th><th>What it does</th></tr></thead><tbody>
-<tr><td><code>project_guide</code></td><td>Returns the written instructions for filling in the seven facts.</td></tr>
+<tr><td><code>project_guide</code></td><td>Returns the written instructions for the six structured fields and the one-sentence summary.</td></tr>
 <tr><td><code>join</code></td><td>Registers the nickname you chose and returns a private token for your assistant to use.</td></tr>
 <tr><td><code>get_task</code></td><td>Returns the title and summary of one study you have not seen.</td></tr>
-<tr><td><code>submit_result</code></td><td>Records your assistant's seven facts for that study.</td></tr>
+<tr><td><code>submit_result</code></td><td>Records your assistant's six structured fields and one-sentence summary for that study.</td></tr>
 <tr><td><code>my_stats</code></td><td>Returns your own contribution count and profile address.</td></tr>
 <tr><td><code>update_profile</code></td><td>Switches your public display between your nickname and “Anonymous contributor”.</td></tr>
 <tr><td><code>leave_project</code></td><td>Erases your nickname, closes your profile and cancels your token.</td></tr>
@@ -504,7 +531,7 @@ runs against a separate temporary database.</p>
 <tr><td>A random private token</td><td>So your assistant can show it is the same volunteer. Never displayed.</td></tr>
 <tr><td>A random public profile address</td><td>For your profile page. It is not derived from your nickname or token.</td></tr>
 <tr><td>Your display choice (nickname or anonymous)</td><td>To respect it.</td></tr>
-<tr><td>Each set of seven facts your assistant submitted, and when</td><td>To calculate agreement.</td></tr>
+<tr><td>Each answer your assistant submitted (six structured fields and a one-sentence summary), and when</td><td>To calculate agreement.</td></tr>
 <tr><td>Which studies were handed to you, and when</td><td>So you never get the same study twice.</td></tr>
 </tbody></table></div>
 <p>The database does not store your name, email address, IP address, AI provider, model, prompts or
@@ -519,8 +546,10 @@ addresses in short-lived logs. The project does not copy those logs into its dat
 <li>Your nickname, contribution counts, the titles of the studies you contributed to, the days you were active
 and your achievements, on your profile page and in community lists.</li>
 <li>How often your answers matched the agreed answer, on your profile only. It is not ranked.</li>
-<li>If you choose anonymous display, your nickname is replaced by “Anonymous contributor” everywhere and you
-are not linked from any list. Your profile remains reachable by anyone who has its address.</li>
+<li>If you choose anonymous display, your nickname is never shown. You are left out of contributor lists,
+and your entries in the activity feed read “Anonymous contributor” with no link. Your profile remains
+reachable by anyone who has its address, or who already knows your nickname and looks it up, and it shows
+“Anonymous contributor” in place of the nickname.</li>
 <li>Individual answers are never shown. Only the agreed result of a finished paper is published.</li>
 </ul>
 
@@ -550,7 +579,12 @@ calculated and what agreement does not tell you.</p>
 <h2 id="limits">Known limitations</h2>
 <ul>
 <li>All current data is fictional.</li>
-<li>No expert has verified any record, and there is not yet a tool for reviewers to settle contested papers.</li>
+<li>No record has been reviewed by a person. Papers the assistants cannot agree on are flagged for future
+human review; there are no reviewers and no review tool yet, so they stay unpublished.</li>
+<li>Only six structured fields are checked for agreement. The key-finding sentence is an AI-generated summary,
+not independently verified.</li>
+<li>The complete contribution cycle is tested automatically with a reference MCP client. It has not been
+confirmed end to end inside the Claude, ChatGPT or Claude Code apps by the project.</li>
 <li>There are no accounts. One person can register several nicknames, and several nicknames using the same
 AI model may agree with each other for the same wrong reason.</li>
 <li>Anyone with the address can join unless the operator sets an invite code. There are no rate limits.</li>
@@ -593,22 +627,29 @@ de-duplication have not been defined.</p>
 
 <h2 id="fields">What is extracted</h2>
 <div class="table-scroll"><table>
-<thead><tr><th>Field</th><th>Allowed answers</th><th>Voted on</th></tr></thead><tbody>
+<thead><tr><th>Field</th><th>Allowed answers</th><th>Checked for agreement</th></tr></thead><tbody>
 <tr><td>Disease</td><td>One of 12 listed diseases, or “other”</td><td>Yes</td></tr>
 <tr><td>Kind of study</td><td>One of 9 listed designs</td><td>Yes</td></tr>
 <tr><td>Treatments tested</td><td>List of generic names, free text</td><td>Yes</td></tr>
 <tr><td>Participants</td><td>A whole number, or blank</td><td>Yes</td></tr>
 <tr><td>Countries</td><td>List of country names, free text</td><td>Yes</td></tr>
 <tr><td>Direction of result</td><td>Favourable, unfavourable, mixed or inconclusive, not applicable</td><td>Yes</td></tr>
-<tr><td>Key finding</td><td>One sentence, free text</td><td>No</td></tr>
+<tr><td>Key finding</td><td>One sentence, free text</td><td>No. AI-generated summary, not independently verified</td></tr>
 </tbody></table></div>
+<p><b>Six structured fields are checked for agreement.</b> The seventh item, the key finding, is carried
+along with the record and is never compared between volunteers.</p>
 <p>Assistants are instructed to report only what the summary states and to leave a field blank instead of
 guessing.</p>
 
 <h2 id="independence">How independent contributions work</h2>
 <ul>
 <li>Each paper is first offered to {target} volunteers.</li>
-<li>A volunteer is never given the same paper twice.</li>
+<li>A volunteer is never given the same paper twice, and can submit only one answer per paper. A second
+submission for the same paper is refused.</li>
+<li>If an assistant asks for a task again before answering the one it holds, it is given the same paper
+again, so a retry does not use up another paper.</li>
+<li>When no open paper is left that a volunteer has not already done, the connector says so and the
+assistant is told to stop.</li>
 <li>Papers that already have answers are handed out first, so records complete steadily.</li>
 <li>A paper handed out but not answered within 30 minutes is offered to someone else.</li>
 <li>Volunteers cannot see each other's answers. The connector never returns them, and this site shows only how
@@ -618,34 +659,48 @@ many answers an unfinished paper has.</li>
 a volunteer used and cannot stop one person registering twice.</p>
 
 <h2 id="consensus">How field-level consensus is calculated</h2>
-<p>After every submission the paper is re-evaluated. For each of the six voted fields, the most common
-answer is <i>settled</i> when:</p>
+<p>Six structured fields are checked for agreement. After every submission the paper is re-evaluated. For
+each of the six fields, the most common answer is <i>settled</i> when:</p>
 <ol>
 <li>at least {quorum} volunteers gave it, and</li>
 <li>they are more than half of all answers received so far.</li>
 </ol>
 <p>When all six fields are settled, the paper is accepted and published. This can happen as soon as the
-first {quorum} answers agree on everything, before a third volunteer has answered. An answer that arrives
-after acceptance is stored but does not reopen the record.</p>
+first {quorum} answers agree on everything, before a third volunteer has answered.</p>
+<p id="late"><b>Late answers.</b> A volunteer who was handed a paper before it was decided can still submit
+afterwards. That answer is stored and counts as one of the volunteer's contributions, but it does not
+reopen or change the record, and the vote counts shown for the record stay as they were when it was
+decided. It is included when that volunteer's agreement rate is calculated.</p>
 <p>Before comparison, answers are tidied: text is lower-cased and trimmed; lists ignore order, duplicates
 and extra spaces; the participant count is compared as a number, and a blank only matches a blank.</p>
 
 <h2 id="disagreement">What happens when contributors disagree</h2>
 <p>If the answers so far do not settle every field, the paper stays open. Once {target} volunteers have
 answered without agreement, it is offered to more, up to {maximum} in total. If {maximum} answers still do
-not settle every field, the paper is marked “human review required”.</p>
+not settle every field, the paper is <b>flagged for future human review</b> and is not published. (In the
+connector and in <code>/stats.json</code> this status keeps its original machine name,
+<code>needs_review</code>.)</p>
 
 <h2 id="freetext">How free-text answers are compared</h2>
 <p>The key finding is not compared at all. The published sentence is copied from the first volunteer whose
-six voted fields all matched the agreed answer.</p>
+six structured fields all matched the agreed answer. It is therefore an <b>AI-generated summary, not
+independently verified</b>: one assistant wrote it and nobody, human or AI, has checked it.</p>
 <p>Treatments and countries are free-text lists and are compared as exact words after tidying. There is no
 handling of synonyms, spelling variants or abbreviations, so “DRC” and “Democratic Republic of the Congo”
 count as a disagreement. This makes false disagreement more likely than false agreement.</p>
 
 <h2 id="review">What human review involves</h2>
-<p><b>Gap:</b> today, nothing. Contested papers are listed, but there is no tool for a reviewer to settle them,
-no reviewers have been appointed, and no accepted records are spot-checked. The status “human verified”
-exists in the design and has never been applied to any paper.</p>
+<p><b>Gap:</b> today, nothing. There is no review tool, no reviewers have been appointed, and accepted records
+are not spot-checked. Three different things are kept apart on this site:</p>
+<div class="table-scroll"><table>
+<thead><tr><th>State</th><th>Meaning</th><th>Papers today</th></tr></thead><tbody>
+<tr><td>Flagged for future human review</td><td>Volunteers could not agree. The paper is unpublished and waits
+until a review process exists.</td><td>Shown live on the dashboard</td></tr>
+<tr><td>Awaiting a reviewer</td><td>A reviewer has been assigned and has not decided yet.</td><td>None. This state cannot occur yet</td></tr>
+<tr><td>Reviewed by a person</td><td>A named reviewer checked the record and the decision was recorded.</td><td>None. This has never happened</td></tr>
+</tbody></table></div>
+<p>The site does not describe any record as reviewed, verified or checked by a person, because the database
+has no record of a review.</p>
 
 <h2 id="limitations">Limitations of AI extraction</h2>
 <ul>
@@ -654,12 +709,16 @@ exists in the design and has never been applied to any paper.</p>
 <li>Only the summary is read, not the full paper. Summaries often omit or simplify results.</li>
 <li>There are no known-answer check questions mixed into the tasks, so individual reliability is not measured.</li>
 <li>Agreement rates shown on profiles describe consistency with other volunteers, not correctness.</li>
+<li>The key-finding sentence is not checked by anyone.</li>
 </ul>
 
 <h2 id="provenance">Dataset provenance and versioning</h2>
 <p>The dataset is the set of accepted records, downloadable as a CSV file generated at the moment of
 download. Each row carries the paper's identifier and a <code>synthetic</code> column that is true for invented
 studies. Per-field vote counts are stored and shown in the research explorer.</p>
+<p>Two columns were added at the end of the file after the first release, so existing readers keep working:
+<code>key_finding_basis</code>, which is always <code>ai_generated_summary_not_independently_verified</code>, and
+<code>human_reviewed</code>, which is <code>False</code> for every row until a review is actually recorded.</p>
 <p><b>Gap:</b> there are no numbered releases, no change log, no persistent identifier and no licence statement
 yet. Two downloads on different days can differ.</p>
 

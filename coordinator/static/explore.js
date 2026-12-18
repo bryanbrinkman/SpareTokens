@@ -24,15 +24,15 @@
     var n = p.contributions;
     if (p.state === "awaiting") return "No contributions yet. A paper needs at least " + rule.quorum + " matching answers.";
     if (p.state === "consensus") return "Consensus from " + ST.plural(n, "contribution") + ".";
-    if (p.state === "review") return ST.plural(n, "contribution") + " without agreement.";
+    if (p.state === "review") return ST.plural(n, "contribution") + " without agreement on all six structured fields. Not published.";
     if (n < rule.quorum) return ST.plural(n, "contribution") + " so far. It needs a matching answer from another volunteer.";
     return ST.plural(n, "contribution") + " that do not all agree. Up to " + rule.max + " volunteers are asked.";
   }
   function reviewText(p) {
-    if (p.human_verified) return "Checked by a human reviewer.";
-    if (p.state === "review") return "Waiting for a human reviewer. Reviewer tooling does not exist yet, so this paper stays here for now.";
-    if (p.state === "consensus") return "Not human verified. This record reflects agreement between AI assistants only.";
-    return "Not applicable until volunteers have answered.";
+    if (p.human_verified) return "Reviewed by a person.";
+    if (p.state === "review") return "Flagged for future human review. No reviewer has been assigned: there are no reviewers and no review tool yet, so this paper stays unpublished.";
+    if (p.state === "consensus") return "Not reviewed by a person. This record reflects agreement between AI assistants on six structured fields only.";
+    return "Not reviewed by a person.";
   }
   function sourceNode(p) {
     if (p.fictional) return h("p", null, h("span", { class: "mono", text: p.source_id }), ". Fictional test study written for the pilot. There is no real source.");
@@ -49,7 +49,9 @@
       ["Direction of result", ST.label("outcome", f.outcome_direction), v.outcome_direction]];
     return [h("dl", { class: "facts" }, rows.map(function (r) {
       return h("div", null, h("dt", { text: r[0] }), h("dd", null, r[1], r[2] ? h("span", { class: "votes", title: "Volunteers who gave this answer, out of all answers", text: r[2] + " agreed" }) : null));
-    })), h("h4", { text: "Key finding (not voted on)" }), h("p", { text: f.key_finding || "" })];
+    })), h("h4", { text: "Key finding" }), h("p", { text: f.key_finding || "" }),
+      h("p", { class: "muted small" }, h("span", { class: "pill amber", text: "AI-generated summary, not independently verified" }),
+        " One assistant's sentence. It was not compared with any other answer.")];
   }
 
   function card(p) {
@@ -68,8 +70,8 @@
         detail.appendChild(h("h4", { text: "Study summary" })); detail.appendChild(h("p", { text: p.summary }));
         detail.appendChild(h("h4", { text: "Source" })); detail.appendChild(sourceNode(p));
         detail.appendChild(h("h4", { text: "Contribution progress" })); detail.appendChild(h("p", { text: progressText(p) }));
-        if (p.fields) { detail.appendChild(h("h4", { text: "Agreed facts" })); facts(p).forEach(function (n) { detail.appendChild(n); }); }
-        else if (p.state !== "awaiting") detail.appendChild(h("p", { class: "muted small", text: "Individual answers are not shown. Facts appear here only once volunteers have reached agreement." }));
+        if (p.fields) { detail.appendChild(h("h4", { text: "Six structured fields, agreed by volunteers' assistants" })); facts(p).forEach(function (n) { detail.appendChild(n); }); }
+        else if (p.state !== "awaiting") detail.appendChild(h("p", { class: "muted small", text: "Individual answers are not shown. The six structured fields appear here only once volunteers have reached agreement." }));
         detail.appendChild(h("h4", { text: "Human review" })); detail.appendChild(h("p", { text: reviewText(p) }));
       }
       detail.hidden = !open;

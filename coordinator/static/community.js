@@ -54,6 +54,13 @@
             h("span", null, NAMES[m.kind](m.target), reached ? null : h("div", { class: "meter", role: "img", "aria-label": m.current + " of " + m.target }, h("i", { style: "width:" + (100 * m.current / m.target) + "%" }))),
             h("span", { class: "when", text: reached ? ST.day(m.reached_at) : ST.fmt(m.current) + " / " + ST.fmt(m.target) }));
         })))));
+    if (!c.contributions) {
+      // One invitation in place of an empty list and an empty feed.
+      var invite = h("div", { class: "card invite" });
+      ST.invite(invite, { papers: c.goal.papers, available_now: c.available_now, submissions: 0 });
+      root.appendChild(invite);
+      return;
+    }
     root.appendChild(h("div", { class: "community-grid" },
       h("section", { class: "card panel", style: "padding:20px" }, h("h3", null, "Contributors", h("span", { text: "by number of contributions" })), tabs, boardBox),
       h("section", { class: "card panel", style: "padding:20px" }, h("h3", null, "Recent activity", h("span", { text: "real events only" })),

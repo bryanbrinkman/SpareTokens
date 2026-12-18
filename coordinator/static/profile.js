@@ -108,8 +108,8 @@
       h("p", { class: "meta", text: "Joined " + ST.day(p.joined_at) + " · " + ST.plural(p.active_days, "active day") + (p.anonymous ? " · anonymous display" : "") })),
     h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: shareLink }, ST.icon("share"), " Share profile"))));
   if (p.all_fictional) root.appendChild(h("p", { class: "notice small", style: "margin-top:20px", text: "Every contribution on this profile was made during the fictional-data pilot, on invented test studies." }));
-  root.appendChild(h("div", { class: "stat-row" }, tile(p.contributions, "Contributions (papers reviewed)"), tile(p.consensus, "Papers that reached consensus", "accent"),
-    tile(p.awaiting + p.in_review, "Papers still awaiting consensus", "pending"), tile(p.projects, p.projects === 1 ? "Project supported" : "Projects supported")));
+  root.appendChild(h("div", { class: "stat-row" }, tile(p.contributions, "Contributions (papers answered)"), tile(p.consensus, "Papers that reached consensus", "accent"),
+    tile(p.awaiting + p.in_review, "Papers without consensus yet", "pending"), tile(p.projects, p.projects === 1 ? "Project supported" : "Projects supported")));
 
   var left = h("div", { style: "display:grid;gap:12px;align-content:start;min-width:0" },
     h("section", { class: "card panel" }, h("h3", null, "Activity", h("span", { text: "last 12 months, UTC" })), calendar(),

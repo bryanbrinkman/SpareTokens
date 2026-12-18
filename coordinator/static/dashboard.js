@@ -9,7 +9,7 @@
     { key: "submissions", label: "Total contributions" },
     { key: "active_30d", label: "Active volunteers, last 30 days" },
     { key: "accepted", label: "Papers reaching consensus", tone: "accent" },
-    { key: "needs_review", label: "Papers awaiting human review", tone: "pending" },
+    { key: "needs_review", label: "Papers flagged for future human review", tone: "pending" },
     { key: "completion", label: "Project completion", suffix: "%", decimals: 0 },
   ];
 
@@ -18,7 +18,7 @@
     return [
       { cls: "s-consensus", n: d.accepted, text: "reached consensus", colour: "var(--emerald-fill)" },
       { cls: "s-progress", n: inProgress, text: "in progress", colour: "var(--amber-fill)" },
-      { cls: "s-review", n: d.needs_review, text: "need human review", colour: "var(--amber-fill)" },
+      { cls: "s-review", n: d.needs_review, text: "flagged for future human review", colour: "var(--amber-fill)" },
       { cls: "s-awaiting", n: Math.max(0, d.papers - d.processed), text: "awaiting contributions", colour: "var(--line-2)" },
     ];
   }
@@ -51,7 +51,7 @@
     var what;
     if (e.type === "contribution") what = [who, " contributed to ", h("em", { text: e.paper })];
     else if (e.type === "consensus") what = ["Consensus reached on ", h("em", { text: e.paper })];
-    else if (e.type === "review") what = ["Sent to human review: ", h("em", { text: e.paper })];
+    else if (e.type === "review") what = ["Flagged for future human review: ", h("em", { text: e.paper })];
     else what = [who, " joined"];
     return h("li", null, h("span", { class: "dot " + e.type, "aria-hidden": "true" }), h("span", { class: "what" }, what),
       h("time", { datetime: new Date(e.at * 1000).toISOString(), text: ST.ago(e.at) }));
@@ -82,15 +82,23 @@
     stateText = h("span", { text: "Loading the latest numbers…" });
     var fictional = h("span");
 
-    ST.clear(root).appendChild(tiles);
-    root.appendChild(h("div", { class: "dash-row" },
+    var panels = h("div", { class: "dash-row" },
       h("div", { class: "card panel" }, h("h3", null, "Where every paper stands", h("span", { text: "all papers in the project" })), bar, legend,
         h("div", { class: "chart-wrap" }, h("h3", { style: "margin-top:22px" }, "Contributions per day", h("span", { text: "UTC, from the first contribution" })), chartBox)),
-      h("div", { class: "card panel" }, h("h3", null, "Recent activity", h("span", { text: "real events only" })), feedBox)));
+      h("div", { class: "card panel" }, h("h3", null, "Recent activity", h("span", { text: "real events only" })), feedBox));
+    // With no contributions at all, one invitation replaces the empty tiles, chart and feed.
+    var invite = h("div", { class: "card invite", hidden: true });
+    ST.clear(root).appendChild(tiles);
+    root.appendChild(panels);
+    root.appendChild(invite);
     root.appendChild(h("div", { class: "dash-foot" }, h("span", { class: "state" }, dot, stateText), fictional));
 
     function render(d) {
       last = d;
+      var empty = !d.submissions;
+      tiles.hidden = panels.hidden = empty;
+      invite.hidden = !empty;
+      if (empty) ST.invite(invite, d);
       TILES.forEach(function (t) {
         var v = values[t.key];
         v.value.classList.remove("skeleton");
@@ -134,6 +142,33 @@
     return { refresh: refresh, stop: function () { clearInterval(timer); } };
   };
 
+  // Shown once, in place of empty charts and lists, while the project has no contributions.
+  ST.invite = function (box, d) {
+    ST.clear(box);
+    var ready = d.available_now;
+    box.appendChild(h("div", null, h("h3", { text: "Nothing has been contributed yet. Help test the pilot." }),
+      h("p", { text: d.papers ? "The pilot is waiting for its first volunteers. One task takes your assistant about as long as reading a paragraph and filling in a short form. " +
+        "The history chart, activity feed and contributor list appear here as soon as there is something real to show." :
+        "No papers are loaded in this project yet, so there is nothing to work on. Check back later." }),
+      d.papers ? h("div", { class: "actions" }, h("a", { class: "btn primary", href: "/join" }, "Make the first contribution ", ST.icon("arrow", 14)),
+        h("a", { class: "btn", href: "/#demo", text: "See how it works first" })) : null));
+    box.appendChild(h("ul", null,
+      h("li", null, h("b", { text: ST.fmt(d.papers) }), h("span", { text: d.papers === 1 ? "paper in the pilot" : "papers in the pilot" })),
+      h("li", null, h("b", { text: ST.fmt(ready) }), h("span", { text: (ready === 1 ? "paper is" : "papers are") + " open to a new volunteer right now" })),
+      h("li", null, h("b", { text: "0" }), h("span", { text: "contributions so far" }))));
+  };
+
+  // The compact row of genuine counts under the page headline.
+  ST.strip = function (root, d) {
+    var figs = [[d.papers, d.papers === 1 ? "paper in the pilot" : "papers in the pilot"], [d.submissions, d.submissions === 1 ? "contribution" : "contributions"],
+      [d.contributors, d.contributors === 1 ? "volunteer" : "volunteers"], [d.accepted, "at consensus"]];
+    if (d.needs_review) figs.push([d.needs_review, "flagged for future human review"]);
+    ST.clear(root);
+    root.appendChild(h("span", { class: "live-dot", "aria-hidden": "true" }));
+    figs.forEach(function (f) { root.appendChild(h("span", { class: "fig" }, h("b", { text: ST.fmt(f[0]) }), h("span", { text: f[1] }))); });
+    root.appendChild(h("a", { class: "more", href: "#dashboard" }, d.submissions ? "Full dashboard " : "Live from the project database ", ST.icon("arrow", 14)));
+  };
+
   // The compact progress block used on project cards.
   ST.projectProgress = function (root, d) {
     var parts = segments(d);
@@ -144,7 +179,5 @@
     root.appendChild(bar);
     root.appendChild(h("p", { class: "muted small", style: "margin-top:12px", text:
       ST.plural(d.submissions, "contribution") + " from " + ST.plural(d.contributors, "volunteer") + " so far." }));
-    if (!d.submissions) root.appendChild(h("p", { class: "small", style: "margin-top:6px" }, "Nobody has contributed yet. ",
-      h("a", { href: "/join", text: "Be the first." })));
   };
 })();

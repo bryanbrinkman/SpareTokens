@@ -12,10 +12,7 @@ primary_region = 'iad'
 [env]
   PROJECT_NAME = 'Spare Tokens: NTD evidence map'
   PUBLIC_URL = 'https://sparetokens.fly.dev'
-  # Shown on the transparency page when set. Leave out what you do not want published.
-  # OPERATOR_NAME = ''
-  # OPERATOR_CONTACT = ''
-  # SOURCE_URL = ''
+  # Who runs the site (name, bio, contact, source link) is set in data/operator.toml.
 
 [[mounts]]
   source = 'spare_tokens_data'

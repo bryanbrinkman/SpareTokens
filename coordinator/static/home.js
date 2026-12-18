@@ -4,14 +4,26 @@
   var h = ST.h;
   // The old page used #join for its instructions; send those links to the new guided setup.
   if (location.hash === "#join") { location.replace("/join"); return; }
+  window.addEventListener("hashchange", function () { if (location.hash === "#join") location.replace("/join"); });
 
   var progress = document.getElementById("project-progress");
-  document.addEventListener("st-dashboard", function (e) { if (progress) ST.projectProgress(progress, e.detail); });
+  var strip = document.getElementById("strip"), communitySection = document.getElementById("community");
+  document.addEventListener("st-dashboard", function (e) {
+    if (progress) ST.projectProgress(progress, e.detail);
+    if (strip) ST.strip(strip, e.detail);
+    // The community preview has nothing to show until someone has contributed.
+    if (communitySection) communitySection.hidden = !e.detail.submissions;
+  });
   var dash = document.getElementById("dash");
   if (dash) ST.dashboard(dash, ST.boot.dashboard || null);
 
   var demoButton = document.getElementById("hero-demo");
   if (demoButton) demoButton.addEventListener("click", function () { setTimeout(function () { if (ST.playDemo) ST.playDemo(); }, 450); });
+  // Old links to the community section still land somewhere useful while it is hidden.
+  if (location.hash === "#community") document.addEventListener("st-dashboard", function once(e) {
+    document.removeEventListener("st-dashboard", once);
+    if (!e.detail.submissions) document.getElementById("dashboard").scrollIntoView();
+  });
 
   var preview = document.getElementById("community-preview");
   if (preview) {
@@ -28,9 +40,7 @@
           return h("li", null, h("span", { class: "rank", text: i + 1 }), ST.avatar(p.profile),
             h("span", { class: "who" }, p.profile ? h("a", { href: "/u/" + p.profile, text: p.name }) : p.name),
             h("span", { class: "n", text: ST.fmt(p.contributions) }));
-        })) : h("div", { class: "empty" }, h("h4", { text: "No contributors yet" }),
-          h("p", { text: "The first person to contribute will appear here, and earns the Founding Contributor badge." }),
-          h("a", { class: "btn primary small", href: "/join", text: "Start Contributing" }))));
+        })) : h("p", { class: "muted", text: "Nobody has chosen to be listed yet." })));
     }, function () {
       ST.clear(preview).appendChild(h("div", { class: "card panel empty" }, h("p", { text: "Community details could not be loaded just now. Reload the page to try again." })));
     });

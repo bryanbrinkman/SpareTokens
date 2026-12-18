@@ -1,0 +1,22 @@
+# Who runs this copy of Spare Tokens. This is the one place these details are kept.
+#
+# Everything here is published: on the transparency page, in the footer and in the
+# connector's public description. Leave a value empty and the site says plainly that
+# it has not been published. Only enter details that are true and that you are happy
+# to make public.
+#
+# The same values can be supplied as environment variables instead (OPERATOR_NAME,
+# OPERATOR_BIO, OPERATOR_CONTACT, SOURCE_URL); an environment variable wins.
+
+# The person or organisation responsible for the site.
+name = ""
+
+# One or two factual sentences about the operator. Plain text.
+bio = ""
+
+# An email address, or a web address starting with https://, for questions,
+# corrections and data requests.
+contact = ""
+
+# Web address of the public source code repository, if there is one.
+source_url = ""

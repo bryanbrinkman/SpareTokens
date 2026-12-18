@@ -77,7 +77,7 @@
     outcome: { favourable: "Favoured the treatment", unfavourable: "Went against the treatment",
       mixed_or_inconclusive: "Mixed or unclear", not_applicable: "No treatment was tested" },
     state: { awaiting: "Awaiting contributions", in_progress: "In progress", consensus: "Consensus reached",
-      review: "Human review required", verified: "Human verified" },
+      review: "Flagged for future human review", verified: "Reviewed by a person" },
   };
   ST.label = function (kind, value) { return ST.LABELS[kind][value] || String(value).replace(/_/g, " "); };
   ST.titleCase = function (text) {

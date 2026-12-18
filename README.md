@@ -30,8 +30,11 @@ This starts a server, connects five scripted volunteers over real MCP connection
 them deliberately wrong on every paper), and confirms that the accepted records match the
 expected answers and that a contested paper lands in the review queue.
 
-Unit tests for the store, the achievements, the pages and the public API (they start a
-server on a temporary database):
+Unit tests for the store, the achievements, the pages and the public API, plus a complete
+contribution cycle over MCP (join, task, submit, consensus, disagreement, late answers,
+repeated requests, running out of tasks, anonymity, profiles, leaving). They start a
+server on a temporary database and use the MCP SDK's reference client, so they show the
+server behaves as documented; they are not a test of any particular AI app:
 
 ```
 python -m unittest discover -s tests
@@ -67,9 +70,16 @@ see what others submitted for a paper that is still open.
 | Variable | Purpose |
 | --- | --- |
 | `PUBLIC_URL` | The site's own address, used for profile links and social previews |
-| `OPERATOR_NAME`, `OPERATOR_CONTACT`, `SOURCE_URL` | Shown on the transparency page when set. Until then the page says they have not been published |
+| `OPERATOR_NAME`, `OPERATOR_BIO`, `OPERATOR_CONTACT`, `SOURCE_URL` | Optional overrides for `data/operator.toml` (see below) |
 | `JOIN_CODE` | When set, volunteers need this code to join |
 | `PROJECT_NAME`, `COORDINATOR_DB`, `HOST`, `PORT` | As before |
+
+### Who runs the site
+
+`data/operator.toml` is the one place for the operator's name, a short bio, a contact
+address and a link to the source code. Whatever is filled in is published on the
+transparency page and in the footer. Whatever is left empty is reported on the site as
+not yet published; nothing is filled in by default.
 
 ### Database changes
 
@@ -96,7 +106,8 @@ Add the coordinator as a custom MCP connector using the URL `http://<your-host>:
 A hosted assistant cannot reach `localhost`, so for anything beyond a local client the
 coordinator has to be deployed at a public HTTPS address first. Then tell the assistant:
 
-> Join the Spare Tokens project as "my-handle" and do 10 tasks.
+> Join the Spare Tokens project as "my-handle". Complete up to 10 available tasks, then
+> stop. If no eligible tasks remain, report how many you completed and stop.
 
 ## Tools the coordinator exposes
 
@@ -122,7 +133,17 @@ Settings are at the top of `coordinator/store.py`.
   at 5 sends it to the human review queue.
 - An assignment nobody answers is handed out again after 30 minutes.
 - The free-text `key_finding` is not voted on. It is taken from the first volunteer whose
-  structured fields all matched.
+  structured fields all matched, and is published as an AI-generated summary, not
+  independently verified.
+- A paper that reaches 5 answers without agreement keeps the machine status
+  `needs_review`. The site calls this "flagged for future human review": the paper is not
+  published, and nothing reviews it yet.
+- An answer that arrives after a paper was decided is stored and counted for the
+  volunteer, but does not change the record.
+- Asking for a task again before answering returns the same paper. A second answer to
+  the same paper is refused.
+- `/export.csv` keeps its original ten columns and adds two at the end:
+  `key_finding_basis` and `human_reviewed` (always `False` until reviews exist).
 
 ## What a real launch still needs
 
