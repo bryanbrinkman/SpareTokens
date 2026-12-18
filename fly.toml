@@ -1,28 +1,29 @@
-# Replace the app name with your own. It must be unique across Fly.io and becomes
-# the web address: https://<app>.fly.dev
-app = "spare-tokens-change-me"
-primary_region = "iad"   # Ashburn, Virginia. Run `fly platform regions` for others.
+# fly.toml app configuration file generated for sparetokens on 2026-12-18T15:41:16Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'sparetokens'
+primary_region = 'iad'
 
 [build]
-  dockerfile = "Dockerfile"
+  dockerfile = 'Dockerfile'
 
 [env]
-  PROJECT_NAME = "Spare Tokens: NTD evidence map"
+  PROJECT_NAME = 'Spare Tokens: NTD evidence map'
+
+[[mounts]]
+  source = 'spare_tokens_data'
+  destination = '/data'
+  initial_size = '1gb'
 
 [http_service]
   internal_port = 8000
   force_https = true
-  auto_stop_machines = "stop"    # stop when idle to save money
-  auto_start_machines = true     # wake on the next request
+  auto_stop_machines = 'stop'
+  auto_start_machines = true
   min_machines_running = 0
 
-# The database lives on a volume so it survives deploys and restarts.
-# A volume attaches to one machine, so keep this app at a single machine.
-[mounts]
-  source = "spare_tokens_data"
-  destination = "/data"
-  initial_size = "1gb"
-
 [[vm]]
-  size = "shared-cpu-1x"
-  memory = "256mb"
+  size = 'shared-cpu-1x'
+  memory = '256mb'
