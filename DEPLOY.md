@@ -1,0 +1,82 @@
+# Deploy to Fly.io from GitHub
+
+After this one-time setup, every push to the `main` branch on GitHub redeploys the app.
+
+You need the Fly command-line tool (`fly`) once, to create the app and a deploy token.
+Install instructions: https://fly.io/docs/flyctl/install/
+
+## 1. Put the code on GitHub
+
+Create a new, empty repository on github.com (no README, no licence), then from this folder:
+
+```
+git init -b main
+git add .
+git commit -m "Spare Tokens coordinator"
+git remote add origin https://github.com/<you>/<repo>.git
+```
+
+Do not push yet. The first push triggers a deploy, and the next steps have to exist first.
+
+## 2. Create the Fly app
+
+```
+fly auth login
+fly launch --no-deploy
+```
+
+When asked whether to copy the existing `fly.toml`, say yes. When asked whether to tweak
+the settings, say yes and give the app a name of your own. The name becomes the address,
+`https://<name>.fly.dev`. Check afterwards that `fly.toml` still contains the `[mounts]`
+section; the database needs it.
+
+## 3. Set an invite code
+
+Anyone who knows the address can otherwise register as a volunteer. Pick a code and
+share it only with people you invite:
+
+```
+fly secrets set JOIN_CODE=<a-code-you-choose>
+```
+
+## 4. Give GitHub permission to deploy
+
+```
+fly tokens create deploy -x 999999h
+```
+
+Copy the whole output, including `FlyV1` and the space after it. On GitHub, open the
+repository's Settings > Secrets and variables > Actions, choose "New repository secret",
+name it `FLY_API_TOKEN`, and paste the token as the value. Treat the token like a
+password: do not paste it into chat, email or a file in the repository.
+
+## 5. Push
+
+```
+git add fly.toml
+git commit -m "Fly app name"
+git push -u origin main
+```
+
+Watch the deploy under the repository's Actions tab. When it finishes:
+
+- Results page: `https://<name>.fly.dev/`
+- MCP address for volunteers: `https://<name>.fly.dev/mcp`
+
+## Connect a volunteer's assistant
+
+Add `https://<name>.fly.dev/mcp` as a custom connector, then say:
+
+> Join the Spare Tokens project as "my-handle" with invite code <code>, and do 10 tasks.
+
+## Good to know
+
+- The app stops itself when idle and wakes on the next request, so the first request
+  after a quiet period takes a few seconds.
+- The database is on a Fly volume named `spare_tokens_data`. A volume belongs to one
+  machine, so keep the app at one machine (the workflow passes `--ha=false` for this).
+- Volumes are not backed up off the machine beyond Fly's snapshots. Download
+  `/export.csv` now and then if the data starts to matter.
+- To load real papers: build a task file with `scripts/import_europepmc.py`, add it to
+  the `data` folder, and add a matching `seed.py` line to the start command in
+  the `Dockerfile`.

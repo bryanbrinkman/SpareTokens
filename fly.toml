@@ -1,0 +1,28 @@
+# Replace the app name with your own. It must be unique across Fly.io and becomes
+# the web address: https://<app>.fly.dev
+app = "spare-tokens-change-me"
+primary_region = "ewr"   # Newark. Run `fly platform regions` for others.
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PROJECT_NAME = "Spare Tokens: NTD evidence map"
+
+[http_service]
+  internal_port = 8000
+  force_https = true
+  auto_stop_machines = "stop"    # stop when idle to save money
+  auto_start_machines = true     # wake on the next request
+  min_machines_running = 0
+
+# The database lives on a volume so it survives deploys and restarts.
+# A volume attaches to one machine, so keep this app at a single machine.
+[mounts]
+  source = "spare_tokens_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
