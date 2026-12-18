@@ -1,10 +1,11 @@
 # Deploy to Fly.io from GitHub
 
-> **How this copy is deployed:** this repository was launched from the Fly.io dashboard
-> (Launch an app from GitHub), which created the app `sparetokens` and handles deploys
-> itself. The GitHub Actions workflow described in steps 4 and 5 below has been removed,
-> so no `FLY_API_TOKEN` secret is needed. The steps are kept for setting up a fresh copy
-> with the `fly` command-line tool, which would need `.github/workflows/fly.yml` restored.
+> **How this copy is deployed:** the app `sparetokens` was first created from the Fly.io
+> dashboard (Launch an app from GitHub), so steps 1 to 3 below are already done. Fly does
+> not redeploy on its own when `main` changes; the GitHub Actions workflow in
+> `.github/workflows/fly.yml` does that, and it needs the `FLY_API_TOKEN` secret from
+> step 4. A deploy token can also be created in the Fly dashboard under the app's Tokens
+> page. The workflow can be started by hand from the repository's Actions tab.
 
 After this one-time setup, every push to the `main` branch on GitHub redeploys the app.
 
@@ -80,7 +81,7 @@ Add `https://<name>.fly.dev/mcp` as a custom connector, then say:
 - The app stops itself when idle and wakes on the next request, so the first request
   after a quiet period takes a few seconds.
 - The database is on a Fly volume named `spare_tokens_data`. A volume belongs to one
-  machine, so keep the app at one machine.
+  machine, so keep the app at one machine (the workflow passes `--ha=false` for this).
 - Volumes are not backed up off the machine beyond Fly's snapshots. Download
   `/export.csv` now and then if the data starts to matter.
 - To load real papers: build a task file with `scripts/import_europepmc.py`, add it to
