@@ -16,11 +16,18 @@ def main() -> None:
     db = sys.argv[2] if len(sys.argv) > 2 else "coordinator.db"
     store = Store(db)
     tasks = json.loads(Path(src).read_text())["tasks"]
+    # Papers marked "security_test" contain text aimed at AI assistants. They are for the
+    # project's own automated test only, so they are not loaded for volunteers, and any copy
+    # an older version loaded is taken out of the workflow (nothing is deleted).
+    ordinary = [t for t in tasks if not t.get("security_test")]
+    withdrawn = sum(store.set_hidden(t["source_id"]) for t in tasks if t.get("security_test"))
     added = sum(
         store.add_task(t["source_id"], t["title"], t["text"], t["source_id"].startswith("SYNTH-"))
-        for t in tasks
+        for t in ordinary
     )
-    print(f"Added {added} of {len(tasks)} tasks to {db} (the rest were already there).")
+    print(f"Added {added} of {len(ordinary)} tasks to {db} (the rest were already there).")
+    if len(ordinary) != len(tasks):
+        print(f"Skipped {len(tasks) - len(ordinary)} security-test task(s); withdrew {withdrawn} loaded earlier.")
 
 
 if __name__ == "__main__":

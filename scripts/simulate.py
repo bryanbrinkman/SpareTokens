@@ -4,6 +4,10 @@ No AI model is involved. Three "careful" volunteers submit the expected answers 
 "sloppy" volunteer gets one field wrong on every paper, which the agreement rule should outvote.
 One extra paper receives five conflicting answers and should land in the review queue.
 
+This is also the controlled environment for the security-test paper (the sample marked
+"security_test", which contains an instruction aimed at AI assistants). It is loaded here,
+into a temporary database, and is never loaded into a database that volunteers work from.
+
 Usage:  python scripts/simulate.py
 """
 
@@ -95,6 +99,7 @@ def main() -> None:
 
             stats = asyncio.run(run(truth))
             page = urllib.request.urlopen(f"{URL}/", timeout=5).read().decode()
+            listed = json.load(urllib.request.urlopen(f"{URL}/api/papers?state=consensus&limit=50", timeout=5))
             csv_text = urllib.request.urlopen(f"{URL}/export.csv", timeout=5).read().decode()
         finally:
             server.terminate()
@@ -117,8 +122,10 @@ def main() -> None:
             failures.append("CONTESTED-001 was accepted despite five conflicting answers")
         if [r["source_id"] for r in store.review_queue()] != ["CONTESTED-001"]:
             failures.append(f"review queue is {store.review_queue()}")
-        if "SYNTH-001" not in page or "SYNTH-001" not in csv_text:
-            failures.append("results page or CSV is missing accepted records")
+        if "Spare Tokens" not in page:
+            failures.append("home page did not render")
+        if "SYNTH-001" not in csv_text or "SYNTH-001" not in {p["source_id"] for p in listed["items"]}:
+            failures.append("research explorer or CSV is missing accepted records")
 
         print("Project totals:", store.totals())
         for s in stats:

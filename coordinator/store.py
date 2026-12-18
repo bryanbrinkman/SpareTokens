@@ -13,6 +13,7 @@ import secrets
 import sqlite3
 import threading
 import time
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -21,6 +22,17 @@ TARGET_REPLICAS = 3      # volunteers asked per paper to begin with
 MAX_REPLICAS = 5         # extra volunteers allowed when the first ones disagree
 QUORUM = 2               # minimum identical answers for a field to count
 LEASE_SECONDS = 30 * 60  # an unanswered assignment is handed out again after this
+
+DISPLAY_MODES = ("public", "anonymous")
+RESERVED_HANDLES = {"anonymous", "anonymous contributor", "spare tokens", "admin", "administrator"}
+ANONYMOUS_NAME = "Anonymous contributor"
+DAY = 86400
+
+
+def _day(day_number: int) -> str:
+    """UTC calendar date for a whole number of days since 1970."""
+    return time.strftime("%Y-%m-%d", time.gmtime(day_number * DAY))
+
 
 # Fields that must agree. key_finding is free text and is carried, not voted on.
 AGREED_FIELDS = (
@@ -94,23 +106,79 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Bring an older database up to date. Only ever adds columns and indexes."""
+        def add(table: str, column: str, ddl: str) -> None:
+            have = {r["name"] for r in self.db.execute(f"PRAGMA table_info({table})")}
+            if column not in have:
+                self.db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+
+        with self.lock:
+            # Public profile identifier: random, not derived from the handle or the token.
+            add("volunteers", "public_id", "TEXT")
+            # 'public' shows the handle; 'anonymous' shows "Anonymous contributor" everywhere.
+            add("volunteers", "display", "TEXT NOT NULL DEFAULT 'public'")
+            # Set when a volunteer leaves; their handle and token are replaced at that moment.
+            add("volunteers", "left_at", "REAL")
+            # Hidden papers are never handed out and never counted (security-test fixtures).
+            add("tasks", "hidden", "INTEGER NOT NULL DEFAULT 0")
+            for row in self.db.execute("SELECT id FROM volunteers WHERE public_id IS NULL").fetchall():
+                self.db.execute("UPDATE volunteers SET public_id = ? WHERE id = ?",
+                                (secrets.token_urlsafe(9), row["id"]))
+            self.db.execute(
+                "CREATE UNIQUE INDEX IF NOT EXISTS volunteers_public_id ON volunteers (public_id)")
+            self.db.execute(
+                "CREATE INDEX IF NOT EXISTS submissions_volunteer ON submissions (volunteer_id, created_at)")
+            self.db.execute(
+                "CREATE INDEX IF NOT EXISTS submissions_created ON submissions (created_at)")
 
     # --- volunteers ---------------------------------------------------------
     @locked
-    def join(self, handle: str) -> str:
+    def join(self, handle: str, display: str = "public") -> str:
         handle = " ".join(handle.split())[:40]
         if not handle:
             raise ValueError("Handle cannot be empty.")
+        if any(unicodedata.category(ch).startswith("C") for ch in handle):
+            raise ValueError("Handle contains characters that cannot be displayed. Use plain text.")
+        if handle.lower() in RESERVED_HANDLES or handle.lower().startswith("former-contributor-"):
+            raise ValueError(f"The handle '{handle}' is reserved. Pick another.")
+        if display not in DISPLAY_MODES:
+            raise ValueError("display must be 'public' or 'anonymous'.")
         token = secrets.token_urlsafe(24)
         try:
-            with self.lock:
-                self.db.execute(
-                    "INSERT INTO volunteers (handle, token, joined_at) VALUES (?, ?, ?)",
-                    (handle, token, time.time()),
-                )
+            # Handles differing only by capitals would be easy to confuse on public pages.
+            clash = self.db.execute(
+                "SELECT 1 FROM volunteers WHERE lower(handle) = lower(?)", (handle,)).fetchone()
+            if clash:
+                raise sqlite3.IntegrityError
+            self.db.execute(
+                "INSERT INTO volunteers (handle, token, joined_at, public_id, display)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (handle, token, time.time(), secrets.token_urlsafe(9), display),
+            )
         except sqlite3.IntegrityError:
             raise ValueError(f"The handle '{handle}' is taken. Pick another.") from None
         return token
+
+    @locked
+    def set_display(self, volunteer_id: int, display: str) -> None:
+        if display not in DISPLAY_MODES:
+            raise ValueError("display must be 'public' or 'anonymous'.")
+        self.db.execute("UPDATE volunteers SET display = ? WHERE id = ?", (display, volunteer_id))
+
+    @locked
+    def leave(self, volunteer_id: int) -> None:
+        """Remove a volunteer's identity: handle and token are replaced and the profile closes.
+
+        Their submitted extractions stay, because accepted records were decided using them,
+        but they are no longer linked to any name.
+        """
+        self.db.execute(
+            "UPDATE volunteers SET handle = ?, token = ?, display = 'anonymous', left_at = ? WHERE id = ?",
+            ("former-contributor-" + secrets.token_hex(6), "revoked:" + secrets.token_urlsafe(24),
+             time.time(), volunteer_id))
 
     @locked
     def volunteer(self, token: str) -> sqlite3.Row:
@@ -121,11 +189,20 @@ class Store:
 
     # --- tasks --------------------------------------------------------------
     @locked
-    def add_task(self, source_id: str, title: str, text: str, synthetic: bool = False) -> bool:
+    def add_task(self, source_id: str, title: str, text: str, synthetic: bool = False,
+                 hidden: bool = False) -> bool:
         cur = self.db.execute(
-            "INSERT OR IGNORE INTO tasks (source_id, title, text, synthetic) VALUES (?, ?, ?, ?)",
-            (source_id, title, text, int(synthetic)),
+            "INSERT OR IGNORE INTO tasks (source_id, title, text, synthetic, hidden) VALUES (?, ?, ?, ?, ?)",
+            (source_id, title, text, int(synthetic), int(hidden)),
         )
+        return cur.rowcount == 1
+
+    @locked
+    def set_hidden(self, source_id: str, hidden: bool = True) -> bool:
+        """Take a paper out of (or return it to) the volunteer workflow. Nothing is deleted."""
+        cur = self.db.execute(
+            "UPDATE tasks SET hidden = ? WHERE source_id = ? AND hidden != ?",
+            (int(hidden), source_id, int(hidden)))
         return cur.rowcount == 1
 
     @locked
@@ -152,7 +229,7 @@ class Store:
                                      WHERE s.task_id = a.task_id AND s.volunteer_id = a.volunteer_id)
                   ) AS pending
                 FROM tasks t
-                WHERE t.status = 'open'
+                WHERE t.status = 'open' AND t.hidden = 0
                   AND NOT EXISTS (SELECT 1 FROM assignments a
                                   WHERE a.task_id = t.id AND a.volunteer_id = :vid)
                   AND done + pending < CASE WHEN done < :target THEN :target ELSE :max END
@@ -259,14 +336,18 @@ class Store:
 
     @locked
     def totals(self) -> dict:
-        counts = dict(self.db.execute("SELECT status, COUNT(*) FROM tasks GROUP BY status").fetchall())
+        counts = dict(self.db.execute(
+            "SELECT status, COUNT(*) FROM tasks WHERE hidden = 0 GROUP BY status").fetchall())
         return {
             "papers": sum(counts.values()),
             "accepted": counts.get("accepted", 0),
             "open": counts.get("open", 0),
             "needs_review": counts.get("needs_review", 0),
-            "volunteers": self.db.execute("SELECT COUNT(*) FROM volunteers").fetchone()[0],
-            "submissions": self.db.execute("SELECT COUNT(*) FROM submissions").fetchone()[0],
+            "volunteers": self.db.execute(
+                "SELECT COUNT(*) FROM volunteers WHERE left_at IS NULL").fetchone()[0],
+            "submissions": self.db.execute(
+                "SELECT COUNT(*) FROM submissions s JOIN tasks t ON t.id = s.task_id"
+                " WHERE t.hidden = 0").fetchone()[0],
         }
 
     @locked
@@ -274,7 +355,7 @@ class Store:
         out = []
         for row in self.db.execute(
             """SELECT t.source_id, t.title, t.synthetic, c.fields, c.votes FROM consensus c
-               JOIN tasks t ON t.id = c.task_id ORDER BY c.decided_at"""):
+               JOIN tasks t ON t.id = c.task_id WHERE t.hidden = 0 ORDER BY c.decided_at"""):
             rec = json.loads(row["fields"])
             rec.update(source_id=row["source_id"], title=row["title"],
                        synthetic=bool(row["synthetic"]), votes=json.loads(row["votes"]))
@@ -287,18 +368,235 @@ class Store:
         return [dict(r) for r in self.db.execute(
             """SELECT t.source_id, t.title, t.synthetic, COUNT(s.volunteer_id) AS submissions
                FROM tasks t LEFT JOIN submissions s ON s.task_id = t.id
-               WHERE t.status = 'open' GROUP BY t.id
+               WHERE t.status = 'open' AND t.hidden = 0 GROUP BY t.id
                ORDER BY submissions DESC, t.id LIMIT ?""", (limit,))]
 
     @locked
     def review_queue(self) -> list[dict]:
         return [dict(r) for r in self.db.execute(
-            "SELECT source_id, title FROM tasks WHERE status = 'needs_review' ORDER BY id")]
+            "SELECT source_id, title FROM tasks WHERE status = 'needs_review' AND hidden = 0 ORDER BY id")]
+
+    # --- public site: everything below only reads ------------------------------
+    @staticmethod
+    def _public(v) -> dict:
+        """How a volunteer may be shown publicly. Anonymous volunteers get no name and no link."""
+        if v["display"] == "public" and v["left_at"] is None:
+            return {"name": v["handle"], "profile": v["public_id"]}
+        return {"name": ANONYMOUS_NAME, "profile": None}
 
     @locked
-    def leaderboard(self, limit: int = 20) -> list[dict]:
+    def history(self, now: float | None = None, days: int = 90) -> list[dict]:
+        """Contributions per UTC day, from the first contribution (at most `days` back) to today."""
+        today = int((now or time.time()) // DAY)
+        counts = dict(self.db.execute(
+            """SELECT CAST(s.created_at / 86400 AS INTEGER) AS d, COUNT(*) FROM submissions s
+               JOIN tasks t ON t.id = s.task_id WHERE t.hidden = 0 GROUP BY d""").fetchall())
+        if not counts:
+            return []
+        start = max(min(counts), today - days + 1)
+        return [{"date": _day(d), "contributions": counts.get(d, 0)} for d in range(start, today + 1)]
+
+    @locked
+    def activity(self, limit: int = 12) -> list[dict]:
+        """The most recent real events. Never includes anyone's answers."""
+        events = []
+        for r in self.db.execute(
+            """SELECT s.created_at AS at, t.title, v.handle, v.public_id, v.display, v.left_at
+               FROM submissions s JOIN tasks t ON t.id = s.task_id
+               JOIN volunteers v ON v.id = s.volunteer_id
+               WHERE t.hidden = 0 ORDER BY s.created_at DESC LIMIT ?""", (limit,)):
+            events.append({"type": "contribution", "at": r["at"], "paper": r["title"], **self._public(r)})
+        for r in self.db.execute(
+            """SELECT c.decided_at AS at, t.title FROM consensus c JOIN tasks t ON t.id = c.task_id
+               WHERE t.hidden = 0 ORDER BY c.decided_at DESC LIMIT ?""", (limit,)):
+            events.append({"type": "consensus", "at": r["at"], "paper": r["title"]})
+        for r in self.db.execute(
+            """SELECT t.title, (SELECT MAX(created_at) FROM submissions s WHERE s.task_id = t.id) AS at
+               FROM tasks t WHERE t.status = 'needs_review' AND t.hidden = 0
+               ORDER BY at DESC LIMIT ?""", (limit,)):
+            if r["at"] is not None:
+                events.append({"type": "review", "at": r["at"], "paper": r["title"]})
+        for r in self.db.execute(
+            """SELECT joined_at AS at, handle, public_id, display, left_at FROM volunteers
+               WHERE left_at IS NULL ORDER BY joined_at DESC LIMIT ?""", (limit,)):
+            events.append({"type": "joined", "at": r["at"], **self._public(r)})
+        events.sort(key=lambda e: e["at"], reverse=True)
+        return events[:limit]
+
+    @locked
+    def dashboard(self, now: float | None = None) -> dict:
+        now = now or time.time()
+        t = self.totals()
+        q = ("SELECT COUNT(DISTINCT s.{col}) FROM submissions s JOIN tasks t ON t.id = s.task_id"
+             " WHERE t.hidden = 0 AND s.created_at > ?")
+        flags = self.db.execute(
+            "SELECT COUNT(*) AS n, COALESCE(SUM(synthetic), 0) AS fictional FROM tasks WHERE hidden = 0"
+        ).fetchone()
+        return {
+            **t,
+            "processed": self.db.execute(q.format(col="task_id"), (0,)).fetchone()[0],
+            "contributors": self.db.execute(q.format(col="volunteer_id"), (0,)).fetchone()[0],
+            "active_30d": self.db.execute(q.format(col="volunteer_id"), (now - 30 * DAY,)).fetchone()[0],
+            "completion": round(100 * t["accepted"] / t["papers"], 1) if t["papers"] else 0,
+            "fictional_papers": flags["fictional"],
+            "history": self.history(now),
+            "activity": self.activity(),
+            "updated_at": now,
+        }
+
+    @locked
+    def search_papers(self, q: str = "", disease: str = "", design: str = "", state: str = "",
+                      sort: str = "recent", offset: int = 0, limit: int = 12) -> dict:
+        """Papers for the public explorer.
+
+        Extracted fields are included only for accepted papers. While a paper is open or
+        contested, only the number of contributions is shown, so nobody can read another
+        volunteer's answers before submitting their own.
+        """
+        items = []
+        for r in self.db.execute(
+            """SELECT t.id, t.source_id, t.title, t.text, t.synthetic, t.status,
+                      c.fields, c.votes, c.decided_at,
+                      (SELECT COUNT(*) FROM submissions s WHERE s.task_id = t.id) AS n,
+                      (SELECT MAX(created_at) FROM submissions s WHERE s.task_id = t.id) AS last
+               FROM tasks t LEFT JOIN consensus c ON c.task_id = t.id
+               WHERE t.hidden = 0 ORDER BY t.id"""):
+            accepted = r["status"] == "accepted" and r["fields"]
+            items.append({
+                "order": r["id"],
+                "source_id": r["source_id"],
+                "title": r["title"],
+                "summary": r["text"],
+                "fictional": bool(r["synthetic"]),
+                "state": {"accepted": "consensus", "needs_review": "review"}.get(
+                    r["status"], "in_progress" if r["n"] else "awaiting"),
+                "contributions": r["n"],
+                "last_activity": r["decided_at"] or r["last"],
+                "fields": json.loads(r["fields"]) if accepted else None,
+                "votes": json.loads(r["votes"]) if accepted else None,
+                # No reviewer tooling exists yet, so nothing is ever marked verified.
+                "human_verified": False,
+            })
+        facets = {
+            "disease": sorted({i["fields"]["disease"] for i in items if i["fields"]}),
+            "design": sorted({i["fields"]["study_design"] for i in items if i["fields"]}),
+        }
+        needle = " ".join(q.lower().split())
+        if needle:
+            items = [i for i in items if needle in i["title"].lower()
+                     or needle in i["source_id"].lower() or needle in i["summary"].lower()]
+        if disease:
+            items = [i for i in items if i["fields"] and i["fields"].get("disease") == disease]
+        if design:
+            items = [i for i in items if i["fields"] and i["fields"].get("study_design") == design]
+        if state:
+            items = [i for i in items if i["state"] == state]
+        if sort == "contributions":
+            items.sort(key=lambda i: (-i["contributions"], i["order"]))
+        elif sort == "status":
+            rank = {"review": 0, "in_progress": 1, "awaiting": 2, "consensus": 3}
+            items.sort(key=lambda i: (rank[i["state"]], i["order"]))
+        elif sort == "title":
+            items.sort(key=lambda i: i["title"].lower())
+        else:  # most recent activity first; papers nobody has touched keep their loading order
+            items.sort(key=lambda i: (-(i["last_activity"] or 0), i["order"]))
+        offset = max(0, offset)
+        limit = max(1, min(limit, 50))
+        return {
+            "total": len(items),
+            "offset": offset,
+            "items": items[offset:offset + limit],
+            "facets": facets,
+            "rule": {"quorum": QUORUM, "target": TARGET_REPLICAS, "max": MAX_REPLICAS},
+        }
+
+    @locked
+    def lookup(self, handle: str) -> str | None:
+        """Public profile id for a handle, so someone can check that their contribution arrived."""
+        row = self.db.execute(
+            "SELECT public_id FROM volunteers WHERE lower(handle) = lower(?) AND left_at IS NULL",
+            (" ".join(handle.split()),)).fetchone()
+        return row["public_id"] if row else None
+
+    @locked
+    def profile(self, public_id: str, now: float | None = None) -> dict | None:
+        v = self.db.execute(
+            "SELECT * FROM volunteers WHERE public_id = ? AND left_at IS NULL", (public_id,)).fetchone()
+        if v is None:
+            return None
+        subs = self.db.execute(
+            """SELECT s.created_at, t.title, t.source_id, t.status, t.synthetic FROM submissions s
+               JOIN tasks t ON t.id = s.task_id
+               WHERE s.volunteer_id = ? AND t.hidden = 0 ORDER BY s.created_at DESC""",
+            (v["id"],)).fetchall()
+        by_status = Counter(r["status"] for r in subs)
+        days = Counter(int(r["created_at"] // DAY) for r in subs)
+        today = int((now or time.time()) // DAY)
+        rank = None
+        if subs:
+            first = subs[-1]["created_at"]
+            rank = 1 + self.db.execute(
+                """SELECT COUNT(*) FROM (SELECT MIN(created_at) AS m FROM submissions
+                   GROUP BY volunteer_id) WHERE m < ?""", (first,)).fetchone()[0]
+        stats = self.volunteer_stats(v["id"])
+        public = v["display"] == "public"
+        return {
+            "id": v["public_id"],
+            "name": v["handle"] if public else ANONYMOUS_NAME,
+            "anonymous": not public,
+            "joined_at": v["joined_at"],
+            "contributions": len(subs),
+            "consensus": by_status.get("accepted", 0),
+            "awaiting": by_status.get("open", 0),
+            "in_review": by_status.get("needs_review", 0),
+            "projects": 1 if subs else 0,
+            "active_days": len(days),
+            "contributor_rank": rank,
+            "all_fictional": bool(subs) and all(r["synthetic"] for r in subs),
+            "agreement_rate": stats["agreement_rate"],
+            "fields_checked": stats["fields_checked"],
+            "calendar": {_day(d): n for d, n in sorted(days.items()) if d > today - 371},
+            "history": [{"at": r["created_at"], "paper": r["title"], "source_id": r["source_id"],
+                         "state": {"accepted": "consensus", "needs_review": "review"}.get(
+                             r["status"], "in_progress"),
+                         "fictional": bool(r["synthetic"])} for r in subs[:50]],
+        }
+
+    @locked
+    def leaderboard(self, period: str = "all", limit: int = 20, now: float | None = None) -> list[dict]:
+        """Contributors by number of contributions. Agreement is deliberately not ranked."""
+        now = now or time.time()
+        since = {"week": now - 7 * DAY, "month": now - 30 * DAY}.get(period, 0)
         rows = self.db.execute(
-            """SELECT v.id, v.handle, COUNT(s.task_id) AS n FROM volunteers v
-               JOIN submissions s ON s.volunteer_id = v.id
-               GROUP BY v.id ORDER BY n DESC, v.handle LIMIT ?""", (limit,)).fetchall()
-        return [{"handle": r["handle"], **self.volunteer_stats(r["id"])} for r in rows]
+            """SELECT v.handle, v.public_id, v.display, v.left_at, COUNT(*) AS n
+               FROM submissions s JOIN volunteers v ON v.id = s.volunteer_id
+               JOIN tasks t ON t.id = s.task_id
+               WHERE t.hidden = 0 AND v.left_at IS NULL AND s.created_at > ?
+               GROUP BY v.id ORDER BY n DESC, MIN(s.created_at) LIMIT ?""", (since, limit)).fetchall()
+        return [{**self._public(r), "contributions": r["n"]} for r in rows]
+
+    @locked
+    def milestones(self) -> list[dict]:
+        """Community-wide milestones, each with the moment it was actually reached (or None)."""
+        series = {
+            "contributions": ([1, 10, 100, 1000, 10000],
+                              """SELECT s.created_at FROM submissions s JOIN tasks t ON t.id = s.task_id
+                                 WHERE t.hidden = 0 ORDER BY s.created_at"""),
+            "consensus": ([1, 10, 100, 1000],
+                          """SELECT c.decided_at FROM consensus c JOIN tasks t ON t.id = c.task_id
+                             WHERE t.hidden = 0 ORDER BY c.decided_at"""),
+            "contributors": ([1, 10, 100, 1000],
+                             """SELECT MIN(s.created_at) AS m FROM submissions s
+                                JOIN tasks t ON t.id = s.task_id WHERE t.hidden = 0
+                                GROUP BY s.volunteer_id ORDER BY m"""),
+        }
+        out = []
+        for kind, (targets, sql) in series.items():
+            current = self.db.execute(f"SELECT COUNT(*) FROM ({sql})").fetchone()[0]
+            for target in targets:
+                row = self.db.execute(f"{sql} LIMIT 1 OFFSET ?", (target - 1,)).fetchone()
+                out.append({"kind": kind, "target": target, "current": min(current, target),
+                            "reached_at": row[0] if row else None})
+                if row is None:
+                    break  # show only the next unreached milestone of each kind
+        return out

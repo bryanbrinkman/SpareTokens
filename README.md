@@ -13,12 +13,12 @@ research data ships with it.
 
 ```
 pip install -r requirements.txt
-python scripts/seed.py                # loads the 10 synthetic sample abstracts
+python scripts/seed.py                # loads the 9 ordinary synthetic sample abstracts
 python -m coordinator.server          # MCP at http://localhost:8000/mcp
 ```
 
-Open http://localhost:8000/ for the results page and http://localhost:8000/export.csv for
-the dataset.
+Open http://localhost:8000/ for the site and http://localhost:8000/export.csv for the
+dataset.
 
 To check everything works without any AI model involved:
 
@@ -29,6 +29,61 @@ python scripts/simulate.py
 This starts a server, connects five scripted volunteers over real MCP connections (one of
 them deliberately wrong on every paper), and confirms that the accepted records match the
 expected answers and that a contested paper lands in the review queue.
+
+Unit tests for the store, the achievements, the pages and the public API (they start a
+server on a temporary database):
+
+```
+python -m unittest discover -s tests
+```
+
+## The website
+
+There is no build step. Pages are rendered by `coordinator/pages.py`, served by
+`coordinator/web.py`, and made interactive by plain JavaScript in `coordinator/static/`.
+
+| Address | What it is |
+| --- | --- |
+| `/` | Home: explanation, live dashboard, interactive demo, FAQ |
+| `/join` | Five-step setup guide (`/#join` redirects here) |
+| `/explore` | Searchable list of every paper and its status |
+| `/community` | Shared goal, milestones, contributor lists, activity |
+| `/projects` | The active pilot and clearly labelled future concepts |
+| `/transparency` | What the server does, stores and publishes (`/trust` redirects here) |
+| `/methodology` | How agreement is calculated and what it does not show |
+| `/u/<id>` | A contributor's public profile, achievements and share cards |
+| `/stats.json`, `/export.csv` | Unchanged from the first version |
+| `/api/dashboard`, `/api/papers`, `/api/community`, `/api/contributors/<id>`, `/api/lookup` | Read-only JSON behind the pages |
+
+Everything on the pages comes from the database. The only scripted content is the demo
+on the home page and the animation beside the headline, both labelled as such; neither
+reads from or writes to the database.
+
+Answers to a paper are published only after it reaches consensus, so a volunteer cannot
+see what others submitted for a paper that is still open.
+
+### Settings
+
+| Variable | Purpose |
+| --- | --- |
+| `PUBLIC_URL` | The site's own address, used for profile links and social previews |
+| `OPERATOR_NAME`, `OPERATOR_CONTACT`, `SOURCE_URL` | Shown on the transparency page when set. Until then the page says they have not been published |
+| `JOIN_CODE` | When set, volunteers need this code to join |
+| `PROJECT_NAME`, `COORDINATOR_DB`, `HOST`, `PORT` | As before |
+
+### Database changes
+
+`Store` upgrades an older database when it opens it. The upgrade only adds columns and
+indexes (`volunteers.public_id`, `volunteers.display`, `volunteers.left_at`,
+`tasks.hidden`); it never drops or rewrites existing rows and is safe to run repeatedly.
+
+### The security-test paper
+
+Sample paper SYNTH-010 contains a planted instruction aimed at AI assistants. It is
+marked `"security_test": true` in `data/sample_tasks.json`. `scripts/seed.py` does not
+load such papers, and withdraws one that an earlier version loaded (the row is kept but
+is no longer handed out, counted or exported). `scripts/simulate.py` still loads it, into
+its own temporary database, so the test keeps covering it.
 
 ## Deploy
 
@@ -48,10 +103,12 @@ coordinator has to be deployed at a public HTTPS address first. Then tell the as
 | Tool | What it does |
 | --- | --- |
 | `project_guide` | The exact definition of every field, and the rules for extracting |
-| `join` | Registers a display name and returns the volunteer's token |
+| `join` | Registers a nickname (shown publicly, or as "Anonymous contributor") and returns the volunteer's token |
 | `get_task` | Hands out the next abstract this volunteer has not seen |
 | `submit_result` | Records the extraction and re-checks agreement |
-| `my_stats` | Papers submitted and how often they matched the accepted answer |
+| `my_stats` | Papers submitted, how often they matched the accepted answer, and the profile address |
+| `update_profile` | Switches public display between the nickname and "Anonymous contributor" |
+| `leave_project` | Erases the nickname, closes the profile and cancels the token. Submitted answers are kept without a name |
 
 ## How agreement works
 
@@ -79,10 +136,15 @@ Settings are at the top of `coordinator/store.py`.
   still register many volunteers and outvote honest ones. Use real accounts (OAuth) and
   rate limits before opening it to the public.
 - **Reviewer tooling.** The review queue is displayed but there is no screen for a human
-  to settle a contested paper.
+  to settle a contested paper, so no record is ever shown as "human verified".
+- **An operator.** The transparency page says who runs the site and how to reach them
+  only once `OPERATOR_NAME` and `OPERATOR_CONTACT` are set.
 - **Volunteer trust.** The coordinator sends text into other people's assistants, so it
   must stay extraction-only and publish its task sources. Abstracts are served with a
-  warning to treat them as data; sample paper SYNTH-010 contains a planted instruction to
-  test that volunteers' assistants ignore it.
+  warning to treat them as data. The paper with a planted instruction (SYNTH-010) is
+  kept out of the volunteer workflow and used only by the automated test.
+- **Setup instructions checked on each product.** The steps on `/join` for Claude,
+  ChatGPT and Claude Code are summarised from each provider's documentation and have not
+  been tested end to end in every app and plan.
 - **Usage terms.** Confirm that the AI provider's terms allow subscribers to use their
   plan this way before recruiting volunteers.

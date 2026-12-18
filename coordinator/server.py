@@ -7,25 +7,23 @@ Results page:  http://localhost:8000/
 
 from __future__ import annotations
 
-import csv
 import functools
 import hmac
-import io
 import os
 from typing import Literal
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse, Response
-
-from .page import render
+from . import web
 from .store import LEASE_SECONDS, Store
 
 PROJECT_NAME = os.environ.get("PROJECT_NAME", "Spare Tokens: NTD evidence map")
 DB_PATH = os.environ.get("COORDINATOR_DB", "coordinator.db")
 # When set, volunteers must supply this code to join. Leave unset for local testing.
 JOIN_CODE = os.environ.get("JOIN_CODE", "")
+# The site's own address, used to give volunteers a link to their profile.
+PUBLIC_URL = os.environ.get("PUBLIC_URL", "").rstrip("/")
+Display = Literal["public", "anonymous"]
 
 Disease = Literal[
     "buruli_ulcer", "chagas", "dengue", "human_african_trypanosomiasis", "leishmaniasis",
@@ -69,7 +67,8 @@ mcp = MCPServer(
     "spare-tokens-coordinator",
     instructions=(
         "Volunteer research extraction. Call join once to get a token, read project_guide, "
-        "then loop get_task and submit_result. Only work on tasks when the user asks you to."
+        "then loop get_task and submit_result. Only work on tasks when the user asks you to, "
+        "and stop after the number of tasks they asked for."
     ),
 )
 
@@ -94,18 +93,55 @@ def project_guide() -> str:
     return GUIDE
 
 
+def _profile_url(volunteer) -> str:
+    return f"{PUBLIC_URL}/u/{volunteer['public_id']}"
+
+
 @mcp.tool()
 @explained
-def join(handle: str, invite_code: str = "") -> dict:
+def join(handle: str, invite_code: str = "", display: Display = "public") -> dict:
     """Register a volunteer under a public display name and get the token the other tools need.
 
-    The handle is shown on the public results page, so it should not be a real name
+    The handle is shown on the public website, so it should not be a real name
     unless the user wants that. Keep the token; it identifies this volunteer.
+    If the user asked to stay anonymous, pass display="anonymous": the website then shows
+    "Anonymous contributor" instead of the handle.
     If the project is invite-only, ask the user for the invite code the organiser gave them.
     """
     if JOIN_CODE and not hmac.compare_digest(invite_code.encode(), JOIN_CODE.encode()):
         raise ValueError("This project is invite-only. Ask the user for their invite code.")
-    return {"volunteer_token": store.join(handle), "next": "Call project_guide, then get_task."}
+    token = store.join(handle, display)
+    return {
+        "volunteer_token": token,
+        "profile_url": _profile_url(store.volunteer(token)),
+        "next": "Call project_guide, then get_task. Tell the user their profile_url when you finish.",
+    }
+
+
+@mcp.tool()
+@explained
+def update_profile(volunteer_token: str, display: Display) -> dict:
+    """Change how this volunteer is shown on the public website: "public" shows the handle,
+    "anonymous" shows "Anonymous contributor". Only call this when the user asks."""
+    v = store.volunteer(volunteer_token)
+    store.set_display(v["id"], display)
+    return {"display": display, "profile_url": _profile_url(v)}
+
+
+@mcp.tool()
+@explained
+def leave_project(volunteer_token: str, confirm: bool = False) -> dict:
+    """Permanently remove this volunteer's identity from the project. Only call this when the
+    user explicitly asks to leave or to delete their data, and pass confirm=true.
+
+    The handle is erased, the profile page closes and the token stops working. Extractions
+    already submitted are kept without any name, because accepted records were decided with them.
+    """
+    v = store.volunteer(volunteer_token)
+    if not confirm:
+        raise ValueError("Ask the user to confirm, then call again with confirm=true. This cannot be undone.")
+    store.leave(v["id"])
+    return {"left": True, "message": "The handle and profile were removed. The token no longer works."}
 
 
 @mcp.tool()
@@ -167,54 +203,19 @@ def submit_result(
 def my_stats(volunteer_token: str) -> dict:
     """Show this volunteer's contribution: papers submitted and how often they matched the agreed answer."""
     v = store.volunteer(volunteer_token)
-    return {"handle": v["handle"], **store.volunteer_stats(v["id"]), "project": store.totals()}
+    return {"handle": v["handle"], "display": v["display"], "profile_url": _profile_url(v),
+            **store.volunteer_stats(v["id"]), "project": store.totals()}
 
 
-# --- public results page ------------------------------------------------------
-
-CSV_COLUMNS = ["source_id", "title", "disease", "study_design", "interventions",
-               "sample_size", "countries", "outcome_direction", "key_finding", "synthetic"]
-
-def _base_url(request: Request) -> str:
-    """The public address of this server, as the visitor's browser sees it."""
-    host = request.headers.get("host", request.url.netloc)
-    scheme = request.headers.get("x-forwarded-proto", request.url.scheme).split(",")[0].strip()
-    return f"{scheme}://{host}"
-
-
-@mcp.custom_route("/", methods=["GET"])
-async def results_page(request: Request) -> HTMLResponse:
-    return HTMLResponse(render(
-        name=PROJECT_NAME,
-        base_url=_base_url(request),
-        invite_only=bool(JOIN_CODE),
-        totals=store.totals(),
-        accepted=store.accepted_records(),
-        in_progress=store.in_progress(),
-        review=store.review_queue(),
-        board=store.leaderboard(),
-    ))
-
-
-@mcp.custom_route("/export.csv", methods=["GET"])
-async def export_csv(request: Request) -> Response:
-    buf = io.StringIO()
-    writer = csv.DictWriter(buf, fieldnames=CSV_COLUMNS, extrasaction="ignore")
-    writer.writeheader()
-    for r in store.accepted_records():
-        row = dict(r, interventions="; ".join(r["interventions"]), countries="; ".join(r["countries"]))
-        # Stop spreadsheet apps from treating volunteer-supplied text as a formula.
-        for k, val in row.items():
-            if isinstance(val, str) and val[:1] in "=+-@":
-                row[k] = "'" + val
-        writer.writerow(row)
-    return Response(buf.getvalue(), media_type="text/csv",
-                    headers={"Content-Disposition": "attachment; filename=dataset.csv"})
-
-
-@mcp.custom_route("/stats.json", methods=["GET"])
-async def stats_json(request: Request) -> JSONResponse:
-    return JSONResponse(store.totals())
+# --- website ------------------------------------------------------------------
+web.register(mcp, store, web.Site(
+    project_name=PROJECT_NAME,
+    invite_only=bool(JOIN_CODE),
+    public_url=PUBLIC_URL,
+    operator_name=os.environ.get("OPERATOR_NAME", ""),
+    contact=os.environ.get("OPERATOR_CONTACT", ""),
+    source_url=os.environ.get("SOURCE_URL", ""),
+))
 
 
 def main() -> None:
