@@ -1,6 +1,6 @@
 # Replace the app name with your own. It must be unique across Fly.io and becomes
 # the web address: https://<app>.fly.dev
-app = "spare-tokens-change-me"
+app = "sparetokens"
 primary_region = "iad"   # Ashburn, Virginia. Run `fly platform regions` for others.
 
 [build]
